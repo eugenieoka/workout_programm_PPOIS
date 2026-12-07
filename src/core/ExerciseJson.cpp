@@ -147,6 +147,19 @@ uint8_t difficultyFromJson(const json& root) {
     return static_cast<uint8_t>(value);
 }
 
+std::optional<uint8_t> selectionPriorityFromJson(const json& root) {
+    if (!root.contains("SelectionPriority") ||
+        root["SelectionPriority"].is_null()) {
+        return std::nullopt;
+    }
+
+    const int value = root["SelectionPriority"].get<int>();
+    if (value < 0 || value > 100) {
+        throw std::runtime_error("SelectionPriority must be between 0 and 100");
+    }
+    return static_cast<uint8_t>(value);
+}
+
 } // namespace
 
 std::string Exercise::toJson() const {
@@ -169,6 +182,8 @@ std::string Exercise::toJson() const {
     root["RequiredEquipment"] = detail::equipmentToStrings(requiredEquipment_);
     root["OptionalEquipment"] = detail::equipmentToStrings(optionalEquipment_);
     root["Difficulty"] = difficulty_;
+    root["SelectionPriority"] =
+        selectionPriority_ ? json(*selectionPriority_) : json(nullptr);
     root["Met"] = met_;
     root["EstimatedSetDurationSec"] = estimatedSetDurationSec_;
     root["Instructions"] = instructions_;
@@ -233,6 +248,7 @@ Exercise Exercise::fromJson(const std::string& text) {
         }
 
         data.difficulty = difficultyFromJson(root);
+        data.selectionPriority = selectionPriorityFromJson(root);
         data.met = valueOr<double>(root, "Met", 0.0);
         data.estimatedSetDurationSec =
             valueOr<int>(root, "EstimatedSetDurationSec", 60);

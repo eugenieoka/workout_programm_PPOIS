@@ -143,6 +143,7 @@ TEST(ExerciseCreate, RejectsInvalidData) {
 
     expectRejected([](ExerciseData& data) { data.difficulty = 0; });
     expectRejected([](ExerciseData& data) { data.difficulty = 6; });
+    expectRejected([](ExerciseData& data) { data.selectionPriority = 101; });
     expectRejected([](ExerciseData& data) { data.met = -1.0; });
     expectRejected([](ExerciseData& data) { data.met = 31.0; });
     expectRejected([](ExerciseData& data) {
@@ -185,6 +186,56 @@ TEST(ExerciseCreate, AcceptsBoundaryValues) {
 
     data.id = 0;
     EXPECT_TRUE(test::createExercise(data).has_value());
+
+    data.selectionPriority = 0;
+    EXPECT_TRUE(test::createExercise(data).has_value());
+
+    data.selectionPriority = 100;
+    EXPECT_TRUE(test::createExercise(data).has_value());
+}
+
+TEST(ExerciseCreate, RejectsInvalidSelectionPriority) {
+    auto data = test::validExerciseData();
+    data.selectionPriority = 101;
+    EXPECT_FALSE(test::createExercise(data).has_value());
+}
+
+TEST(ExerciseSelectionPriority, StoredPriorityWinsOverComputedValue) {
+    auto data = test::validExerciseData(1);
+    data.selectionPriority = 42;
+    const auto exercise = test::createExercise(data);
+    ASSERT_TRUE(exercise.has_value());
+
+    EXPECT_TRUE(exercise->getStoredSelectionPriority().has_value());
+    EXPECT_EQ(*exercise->getStoredSelectionPriority(), 42);
+    EXPECT_EQ(exercise->getSelectionPriority(), 42);
+}
+
+TEST(ExerciseSelectionPriority, ComputesFallbackFromPurposeAndStructure) {
+    auto mainData = test::validExerciseData(1);
+    mainData.isPowerliftingLift = true;
+    mainData.difficulty = 3;
+    const auto mainExercise = test::createExercise(mainData);
+    ASSERT_TRUE(mainExercise.has_value());
+    EXPECT_FALSE(mainExercise->getStoredSelectionPriority().has_value());
+    EXPECT_EQ(mainExercise->getSelectionPriority(), 100);
+
+    auto accessoryData = test::validExerciseData(2);
+    accessoryData.purposeType = PurposeType::Accessory;
+    accessoryData.structure = ExerciseStructure::Isolation;
+    accessoryData.isPowerliftingLift = false;
+    accessoryData.difficulty = 3;
+    const auto accessoryExercise = test::createExercise(accessoryData);
+    ASSERT_TRUE(accessoryExercise.has_value());
+    EXPECT_EQ(accessoryExercise->getSelectionPriority(), 45);
+
+    auto warmupData = test::validExerciseData(3);
+    warmupData.purposeType = PurposeType::Warmup;
+    warmupData.isPowerliftingLift = false;
+    warmupData.difficulty = 1;
+    const auto warmupExercise = test::createExercise(warmupData);
+    ASSERT_TRUE(warmupExercise.has_value());
+    EXPECT_EQ(warmupExercise->getSelectionPriority(), 0);
 }
 
 TEST(ExerciseCreateFromDb, RequiresNonNegativeId) {

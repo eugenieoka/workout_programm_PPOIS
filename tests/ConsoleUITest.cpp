@@ -121,14 +121,30 @@ TEST_F(ConsoleUITest, CatalogListsExercises) {
 
 TEST_F(ConsoleUITest, GeneratesAndSavesPlan) {
     const int64_t userId = saveProfile();
-    const std::string output = run("1\n3\n1\n0\n3\nд\nUI Plan\nд\n0\n");
+    const std::string output =
+        run("1\n3\n1\n0\n3\n0\nд\nUI Plan\nд\n0\n");
     EXPECT_NE(output.find("План сохранён"), std::string::npos) << output;
+    EXPECT_NE(output.find("Специализация: без специализации"), std::string::npos)
+        << output;
 
     const auto plans = service_->listPlans(userId);
     ASSERT_EQ(plans.size(), 1u);
     EXPECT_EQ(plans.front().name, "UI Plan");
     EXPECT_TRUE(plans.front().isActive);
     EXPECT_EQ(plans.front().daysPerWeek, 3);
+    EXPECT_TRUE(plans.front().notes.empty());
+}
+
+TEST_F(ConsoleUITest, GeneratesSpecializedPlanAndStoresNotes) {
+    const int64_t userId = saveProfile();
+    const std::string output =
+        run("1\n3\n1\n0\n3\n1\nд\nChest Focus\nд\n0\n");
+    EXPECT_NE(output.find("Специализация: грудь"), std::string::npos) << output;
+    EXPECT_NE(output.find("План сохранён"), std::string::npos) << output;
+
+    const auto plans = service_->listPlans(userId);
+    ASSERT_EQ(plans.size(), 1u);
+    EXPECT_EQ(plans.front().notes, "Специализация: грудь");
 }
 
 

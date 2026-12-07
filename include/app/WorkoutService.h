@@ -9,6 +9,7 @@
 #include "app/ExerciseFilter.h"
 #include "app/PlanInfo.h"
 #include "core/Exercise.h"
+#include "core/Specialization.h"
 #include "core/User.h"
 #include "core/WorkoutPlan.h"
 #include "db/Database.h"
@@ -48,7 +49,9 @@ public:
         const core::UserConstraints& constraints);
 
     // Generation
-    [[nodiscard]] core::WorkoutPlan generatePlan(const core::UserProfile& profile);
+    [[nodiscard]] core::WorkoutPlan generatePlan(
+        const core::UserProfile& profile,
+        core::SpecializationFocus focus = core::SpecializationFocus::None);
 
     // Plans
     [[nodiscard]] std::vector<PlanInfo> listPlans(int64_t userId);
@@ -56,7 +59,8 @@ public:
     int64_t saveGeneratedPlan(const core::UserProfile& profile,
                               const core::WorkoutPlan& plan,
                               const std::string& name,
-                              bool isActive);
+                              bool isActive,
+                              const std::string& notes = {});
     bool updatePlanExercise(int64_t planId, int dayIndex, int position,
                             int sets, int reps, int restSec,
                             std::optional<double> weightKg);

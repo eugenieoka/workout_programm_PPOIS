@@ -69,9 +69,20 @@ shows description, muscles, equipment, difficulty, instructions, and video URL.
 
 ### Plan generation
 
-The UI calls `WorkoutService::generatePlan`, shows the generated days and
-exercises with resolved exercise names, and warns when any day is empty. The
-user can save the plan with a name and optionally make it active.
+The UI asks for an optional specialization focus before generation:
+
+```text
+Специализация (0 — без, 1 — грудь, 2 — спина, 3 — ноги, 4 — плечи, 5 — руки, 6 — пресс)
+```
+
+The selected focus is passed to `WorkoutService::generatePlan`. The UI then
+shows the focus label, the generated days and exercises with resolved exercise
+names, and warns when any day is empty. The user can save the plan with a name
+and optionally make it active.
+
+When a non-default focus is chosen, the UI saves a note in the existing plan
+`notes` column, for example `Специализация: грудь`. Existing plans are still
+not editable from this MVP.
 
 ### My plans
 
@@ -94,7 +105,10 @@ future UI.
 `std::ostringstream` against an in-memory database loaded from
 `data/schema.sql` and `data/seed.sql`. It covers menu exit, EOF, invalid input,
 profile creation and editing, one-rep max management, the exercise catalog,
-plan generation/saving, and saved-plan operations.
+plan generation/saving, specialization notes, and saved-plan operations.
+
+See [plan-generation.md](plan-generation.md) for selection priority, split
+rules, and specialization behavior.
 
 Run the complete suite with:
 

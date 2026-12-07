@@ -10,6 +10,7 @@
 
 #include "app/ServiceError.h"
 #include "app/WorkoutService.h"
+#include "core/Specialization.h"
 
 namespace workout::ui {
 
@@ -61,6 +62,7 @@ private:
         const std::optional<int>& current);
     [[nodiscard]] core::UserConstraints askConstraints(
         const core::UserConstraints& current);
+    [[nodiscard]] core::SpecializationFocus askSpecializationFocus();
 
     [[nodiscard]] std::string readLine(std::string_view prompt);
     [[nodiscard]] std::string readNonEmptyLine(std::string_view prompt);

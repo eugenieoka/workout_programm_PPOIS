@@ -34,6 +34,7 @@ TEST(ExerciseJson, SerializesAllFields) {
     EXPECT_NE(text.find("\"Barbell\""), std::string::npos);
     EXPECT_NE(text.find("\"Bench\""), std::string::npos);
     EXPECT_NE(text.find("\"Difficulty\": 3"), std::string::npos);
+    EXPECT_NE(text.find("\"SelectionPriority\": null"), std::string::npos);
     EXPECT_NE(text.find("\"Met\": 6.0"), std::string::npos);
     EXPECT_NE(text.find("\"EstimatedSetDurationSec\": 90"), std::string::npos);
     EXPECT_NE(text.find("\"IsPowerliftingLift\": true"), std::string::npos);
@@ -100,6 +101,27 @@ TEST(ExerciseJson, RoundTripsFlagsAndSubstitutionChain) {
     EXPECT_EQ(restored.toJson(), text);
 }
 
+TEST(ExerciseJson, RoundTripsStoredSelectionPriority) {
+    auto data = test::validExerciseData(4);
+    data.selectionPriority = 77;
+    const auto exercise = test::createExercise(data);
+    ASSERT_TRUE(exercise.has_value());
+
+    const std::string text = exercise->toJson();
+    EXPECT_NE(text.find("\"SelectionPriority\": 77"), std::string::npos);
+
+    const Exercise restored = Exercise::fromJson(text);
+    ASSERT_TRUE(restored.getStoredSelectionPriority().has_value());
+    EXPECT_EQ(*restored.getStoredSelectionPriority(), 77);
+    EXPECT_EQ(restored.toJson(), text);
+}
+
+TEST(ExerciseJson, RejectsInvalidSelectionPriority) {
+    EXPECT_THROW(Exercise::fromJson(
+                     R"({"Name":"X","PrimaryMuscle":"Chest_Upper","SelectionPriority":101})"),
+                 std::runtime_error);
+}
+
 TEST(ExerciseJson, AppliesDefaultsForMinimalJson) {
     const Exercise exercise = Exercise::fromJson(
         R"({"Name":"Push-up","PrimaryMuscle":"Chest_Upper"})");
@@ -116,6 +138,7 @@ TEST(ExerciseJson, AppliesDefaultsForMinimalJson) {
     EXPECT_EQ(exercise.getRequiredEquipment(), Equipment::None);
     EXPECT_EQ(exercise.getOptionalEquipment(), Equipment::None);
     EXPECT_EQ(exercise.getDifficulty(), 3);
+    EXPECT_FALSE(exercise.getStoredSelectionPriority().has_value());
     EXPECT_DOUBLE_EQ(exercise.getMET(), 0.0);
     EXPECT_EQ(exercise.getEstimatedSetDurationSec(), 60);
     EXPECT_EQ(exercise.getInstructions(), "");

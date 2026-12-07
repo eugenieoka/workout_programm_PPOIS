@@ -71,13 +71,15 @@ TEST_F(PlanMapperTest, FromGeneratedPlanWritesZeroBasedIndices) {
 
     const int64_t userId = infra::UserRepository(*db).save(profile);
     const infra::PlanRecord record = PlanMapper::fromGeneratedPlan(
-        plan, userId, "Three Day Strength", core::TrainingGoal::Strength, 3, true);
+        plan, userId, "Three Day Strength", core::TrainingGoal::Strength, 3,
+        true, "Специализация: грудь");
 
     EXPECT_EQ(record.userId, userId);
     EXPECT_EQ(record.name, "Three Day Strength");
     EXPECT_EQ(record.goal, core::TrainingGoal::Strength);
     EXPECT_EQ(record.daysPerWeek, 3);
     EXPECT_TRUE(record.isActive);
+    EXPECT_EQ(record.notes, "Специализация: грудь");
     ASSERT_EQ(record.days.size(), plan.getDayCount());
 
     for (std::size_t dayIndex = 0; dayIndex < record.days.size(); ++dayIndex) {
@@ -129,6 +131,7 @@ TEST_F(PlanMapperTest, RoundTripPreservesOrderAndNames) {
     EXPECT_EQ(info.goal, core::TrainingGoal::Hypertrophy);
     EXPECT_EQ(info.daysPerWeek, 5);
     EXPECT_TRUE(info.isActive);
+    EXPECT_EQ(info.notes, "");
     ASSERT_EQ(info.days.size(), loaded->days.size());
 
     for (std::size_t dayIndex = 0; dayIndex < info.days.size(); ++dayIndex) {

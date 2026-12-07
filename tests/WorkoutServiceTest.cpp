@@ -213,6 +213,29 @@ TEST_F(WorkoutServiceTest, GeneratePlanForGoalsAndFrequencies) {
     }
 }
 
+TEST_F(WorkoutServiceTest, GeneratePlanAcceptsSpecializationFocusAndPersistsNotes) {
+    const core::UserProfile profile =
+        makeProfile("Focused", core::TrainingGoal::Strength,
+                    core::TrainingFrequency::Days5);
+
+    const core::WorkoutPlan focusedPlan = service->generatePlan(
+        profile, core::SpecializationFocus::Chest);
+    ASSERT_FALSE(focusedPlan.isEmpty());
+
+    const int64_t userId = service->saveProfile(profile);
+    const auto savedProfile = service->getProfile(userId);
+    ASSERT_TRUE(savedProfile.has_value());
+
+    const int64_t planId = service->saveGeneratedPlan(
+        *savedProfile, focusedPlan, "Chest Focus", false,
+        "Специализация: грудь");
+    ASSERT_GT(planId, 0);
+
+    const auto info = service->getPlan(planId);
+    ASSERT_TRUE(info.has_value());
+    EXPECT_EQ(info->notes, "Специализация: грудь");
+}
+
 TEST_F(WorkoutServiceTest, SaveLoadAndUpdatePlan) {
     const int64_t userId = service->saveProfile(
         makeProfile("Ivan", core::TrainingGoal::Strength,

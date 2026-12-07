@@ -114,10 +114,12 @@ std::vector<core::Exercise> WorkoutService::findCompatible(
     return exercises_.findCompatible(constraints);
 }
 
-core::WorkoutPlan WorkoutService::generatePlan(const core::UserProfile& profile) {
+core::WorkoutPlan WorkoutService::generatePlan(
+    const core::UserProfile& profile,
+    core::SpecializationFocus focus) {
     const std::vector<core::Exercise> catalog =
         exercises_.findCompatible(profile.getConstraints());
-    return core::PlanGenerator::generate(profile, catalog);
+    return core::PlanGenerator::generate(profile, catalog, focus);
 }
 
 std::vector<PlanInfo> WorkoutService::listPlans(int64_t userId) {
@@ -143,7 +145,8 @@ std::optional<PlanInfo> WorkoutService::getPlan(int64_t planId) {
 int64_t WorkoutService::saveGeneratedPlan(const core::UserProfile& profile,
                                           const core::WorkoutPlan& plan,
                                           const std::string& name,
-                                          bool isActive) {
+                                          bool isActive,
+                                          const std::string& notes) {
     if (profile.getId() <= 0) {
         throw ServiceError("INVALID_ARGUMENT",
                            "Profile must be saved before saving a generated plan");
@@ -157,7 +160,7 @@ int64_t WorkoutService::saveGeneratedPlan(const core::UserProfile& profile,
 
     const infra::PlanRecord record = PlanMapper::fromGeneratedPlan(
         plan, profile.getId(), name, profile.getGoal(),
-        static_cast<int>(profile.getFrequency()), isActive);
+        static_cast<int>(profile.getFrequency()), isActive, notes);
     return plans_.save(record);
 }
 

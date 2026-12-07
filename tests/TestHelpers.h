@@ -58,7 +58,8 @@ inline std::optional<core::Exercise> createExercise(const core::ExerciseData& da
         data.deepKneeFlexion,
         data.isUnilateral,
         data.regressionId,
-        data.progressionId);
+        data.progressionId,
+        data.selectionPriority);
 }
 
 inline std::optional<core::Exercise> makeValidExercise(core::ExerciseId id = -1) {
