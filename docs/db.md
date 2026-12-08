@@ -6,28 +6,45 @@ This document describes the SQLite schema, how it maps to the domain model, and 
 
 | File | Purpose |
 |---|---|
-| `data/schema.sql` | DDL: tables, constraints, indexes, `PRAGMA user_version` |
-| `data/seed.sql` | Base catalog of 27 exercises and secondary muscle groups |
+| `data/schema.sql` | DDL: tables, constraints, indexes, `PRAGMA user_version = 2` |
+| `data/seed.sql` | Base catalog of 36 exercises, their priorities and secondary muscle groups |
+| `data/migrations/002_add_selection_priority.sql` | Migration from schema version 1 to 2 |
 | `include/db/Database.h` | Connection, `Statement` (RAII), transactions |
+| `include/db/DatabaseInitializer.h` | Schema version check, migrations and seed |
 | `include/db/UserRepository.h` | User profiles and 1RM estimates |
 | `include/db/ExerciseRepository.h` | Exercise catalog |
 | `include/db/PlanRepository.h` | Plans, plan days and plan exercises (DTO) |
 | `include/db/SqlTime.h` | ISO 8601 UTC ↔ `time_point` |
-| `tests/DatabaseTest.cpp` | Repository round-trip tests |
+| `tests/DatabaseTest.cpp` | Repository, migration and initialization tests |
+| `tests/fixtures/schema_v1.sql` | Frozen v1 schema used by the migration test |
 
 ## Applying the schema
+
+Use `DatabaseInitializer`: it reads `PRAGMA user_version`, creates a fresh schema or applies the
+missing migrations, and then loads the seed.
+
+```cpp
+workout::infra::Database db("workout.db");
+workout::infra::DatabaseInitializer(db, "data").initialize();
+```
+
+`seed.sql` uses `INSERT OR IGNORE` and is applied on every run, so `initialize()` is safe to repeat.
+Do not apply `schema.sql` to an existing database: it uses `CREATE TABLE IF NOT EXISTS`, so it
+would only bump `user_version` without adding new columns. Existing databases must go through the
+migration files.
+
+Manual equivalent for a fresh database:
 
 ```bash
 sqlite3 workout.db < data/schema.sql
 sqlite3 workout.db < data/seed.sql
 ```
 
-From C++:
+For a version 1 database:
 
-```cpp
-workout::infra::Database db("workout.db");
-db.executeFile("data/schema.sql");
-db.executeFile("data/seed.sql");
+```bash
+sqlite3 workout.db < data/migrations/002_add_selection_priority.sql
+sqlite3 workout.db < data/seed.sql
 ```
 
 `Database` enables `PRAGMA foreign_keys = ON` and sets `busy_timeout` (5 seconds). Transactions
@@ -78,6 +95,7 @@ Exercise catalog. Maps to `workout::core::Exercise` / `ExerciseData`.
 | `is_unilateral` | INTEGER | 0/1 |
 | `regression_id` | INTEGER FK | Easier variation |
 | `progression_id` | INTEGER FK | Harder variation |
+| `selection_priority` | INTEGER | Catalog preference, 0–100, default 50; higher is preferred |
 
 ### `exercise_secondary_muscles`
 
@@ -203,7 +221,7 @@ An exercise is available when all `required_equipment` bits are present in `avai
 | `findById(id)` / `findByName(name)` | `nullopt` if not found |
 | `findAll()` | All exercises ordered by `id` |
 | `findCompatible(constraints)` | Exercises compatible with the constraints; filtering runs in SQL, not in memory |
-| `save(exercise)` | UPSERT by `id` (id > 0); secondary muscles are replaced |
+| `save(exercise)` | UPSERT by `id` (id > 0); secondary muscles and `selection_priority` are written |
 | `remove(id)` | `true` if deleted; throws on the `RESTRICT` foreign key |
 
 ### `PlanRepository`
@@ -230,11 +248,25 @@ in the vector is used. `sets` and `reps` must be > 0, `exerciseId` > 0.
 4. Deleting a profile cascades to its 1RM entries and plans.
 5. An exercise cannot be deleted while it is used in a 1RM entry or a plan.
 6. `exercises.id` is assigned explicitly and must be positive when saved through the repository.
+7. `exercises.selection_priority` is between 0 and 100; the default is 50.
 
 ## Schema versioning
 
-`PRAGMA user_version = 1;` is set in `schema.sql`. There is no migration runner yet: when the
-schema changes, either recreate the database or add migrations and bump the version.
+The current schema version is **2** (`PRAGMA user_version`). Migration history:
+
+| Version | File | Change |
+|---|---|---|
+| 1 | `data/schema.sql` | Initial schema |
+| 2 | `data/migrations/002_add_selection_priority.sql` | Adds `exercises.selection_priority` and fills the base catalog priorities |
+
+`DatabaseInitializer` chooses the path by version:
+
+- `0` → `schema.sql` (creates the current schema), then `seed.sql`;
+- `1 … current-1` → each missing migration in order, then `seed.sql`;
+- `current` → `seed.sql` only;
+- `> current` → throws `std::runtime_error`, because the file was created by a newer build.
+
+After the run the initializer verifies that `user_version` equals the current version.
 
 ## Tests
 
@@ -244,6 +276,11 @@ schema changes, either recreate the database or add migrations and bump the vers
 - profile, 1RM and `updatedAt` round-trip;
 - exercise UPSERT and removal;
 - plan save/update, switching the active plan, cascade delete;
-- the foreign key constraint for 1RM.
+- the foreign key constraint for 1RM;
+- exercise selection priority round-trip;
+- fresh database initialization with all 36 exercises at schema version 2;
+- migration from the frozen v1 schema: existing rows are preserved, priorities are applied;
+- repeated initialization and rejection of a newer schema version.
 
-The data path is passed through `WORKOUT_DATA_DIR`.
+The data path is passed through `WORKOUT_DATA_DIR`; the v1 schema fixture is passed through
+`WORKOUT_FIXTURES_DIR`.
