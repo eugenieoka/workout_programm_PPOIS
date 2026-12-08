@@ -97,6 +97,21 @@ Exercise catalog. Maps to `workout::core::Exercise` / `ExerciseData`.
 | `progression_id` | INTEGER FK | Harder variation |
 | `selection_priority` | INTEGER | Catalog preference, 0–100, default 50; higher is preferred |
 
+### Selection priority
+
+`selection_priority` is the catalog preference used by `core::PlanGenerator`. Eligible exercises
+are ranked in this order:
+
+1. compound before isolation;
+2. the user's unilateral preference;
+3. role (`Main` → `Accessory` → `Corrective` → `Conditioning`);
+4. higher `selection_priority`;
+5. lower difficulty;
+6. lower id, then name (deterministic tie-break).
+
+Higher priority therefore decides between exercises with the same structure and role, and also
+decides which exercise is selected when the session time limit allows only one of them.
+
 ### `exercise_secondary_muscles`
 
 `(exercise_id, muscle_group)` — secondary muscle groups (`ExerciseData::secondaryMuscles`).

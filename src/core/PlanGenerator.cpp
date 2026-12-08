@@ -159,6 +159,11 @@ struct Prescription {
         return purposeRank(lhs.getPurposeType()) < purposeRank(rhs.getPurposeType());
     }
 
+    // Higher stored priority wins among exercises with the same structure and role.
+    if (lhs.getSelectionPriority() != rhs.getSelectionPriority()) {
+        return lhs.getSelectionPriority() > rhs.getSelectionPriority();
+    }
+
     if (lhs.getDifficulty() != rhs.getDifficulty()) {
         return lhs.getDifficulty() < rhs.getDifficulty();
     }

@@ -40,7 +40,8 @@ Exercise makeExercise(ExerciseId id,
                       bool unilateral = false,
                       int setDurationSec = 60,
                       Equipment requiredEquipment = Equipment::None,
-                      bool axialLoading = false) {
+                      bool axialLoading = false,
+                      int selectionPriority = 50) {
     const PurposeType purpose = structure == ExerciseStructure::Compound
                                     ? PurposeType::Main
                                     : PurposeType::Accessory;
@@ -65,7 +66,10 @@ Exercise makeExercise(ExerciseId id,
                                      false,
                                      false,
                                      false,
-                                     unilateral);
+                                     unilateral,
+                                     std::nullopt,
+                                     std::nullopt,
+                                     selectionPriority);
     EXPECT_TRUE(exercise.has_value());
     return *exercise;
 }
@@ -359,6 +363,61 @@ TEST(PlanGenerator, PrefersUnilateralExercises) {
         EXPECT_EQ(day.exercises[0].exerciseId, 2);
         EXPECT_EQ(day.exercises[1].exerciseId, 1);
     }
+}
+
+TEST(PlanGenerator, PrefersHigherSelectionPriority) {
+    const UserProfile user =
+        makeUser(TrainingGoal::Hypertrophy, TrainingFrequency::Days2);
+
+    const std::vector<Exercise> catalog{
+        makeExercise(1, "Low Priority Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Horizontal,
+                     ExerciseStructure::Compound, false, 60,
+                     Equipment::None, false, 60),
+        makeExercise(2, "High Priority Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Horizontal,
+                     ExerciseStructure::Compound, false, 60,
+                     Equipment::None, false, 90)
+    };
+
+    const WorkoutPlan plan = PlanGenerator::generate(user, catalog);
+
+    ASSERT_EQ(plan.getDayCount(), 2u);
+    for (const PlanDay& day : plan.getDays()) {
+        ASSERT_EQ(day.exercises.size(), 2u);
+        EXPECT_EQ(day.exercises[0].exerciseId, 2);
+        EXPECT_EQ(day.exercises[1].exerciseId, 1);
+    }
+}
+
+TEST(PlanGenerator, SelectsHighestPriorityExerciseWhenTimeIsLimited) {
+    UserConstraints constraints;
+    constraints.maxSessionMinutes = 23;
+
+    const UserProfile user =
+        makeUser(TrainingGoal::Strength, TrainingFrequency::Days2, constraints);
+
+    const std::vector<Exercise> catalog{
+        makeExercise(1, "Low Priority Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Horizontal,
+                     ExerciseStructure::Compound, false, 60,
+                     Equipment::None, false, 60),
+        makeExercise(2, "High Priority Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Horizontal,
+                     ExerciseStructure::Compound, false, 60,
+                     Equipment::None, false, 90)
+    };
+
+    const WorkoutPlan plan = PlanGenerator::generate(user, catalog);
+
+    ASSERT_EQ(plan.getDayCount(), 2u);
+    ASSERT_EQ(plan.getDays()[0].exercises.size(), 1u);
+    EXPECT_EQ(plan.getDays()[0].exercises[0].exerciseId, 2);
+
+    // The high-priority exercise is already used this week, so the second day
+    // falls back to the remaining one.
+    ASSERT_EQ(plan.getDays()[1].exercises.size(), 1u);
+    EXPECT_EQ(plan.getDays()[1].exercises[0].exerciseId, 1);
 }
 
 TEST(PlanGenerator, IgnoresNonPositiveExerciseIds) {
