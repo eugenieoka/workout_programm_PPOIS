@@ -4,6 +4,7 @@
 #include "db/DatabaseInitializer.h"
 #include "db/ExerciseRepository.h"
 #include "db/PlanRepository.h"
+#include "db/SqlTime.h"
 #include "db/UserRepository.h"
 
 #include <algorithm>
@@ -11,6 +12,7 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -303,6 +305,130 @@ TEST_F(DatabaseTest, PlanRoundTripAndCascade) {
     EXPECT_FALSE(repo.findById(planId).has_value());
 }
 
+TEST_F(DatabaseTest, PlanUpdatedAtRefreshesOnUpdate) {
+    const int64_t userId = createUser();
+    PlanRepository repo(*db);
+
+    PlanRecord plan;
+    plan.userId = userId;
+    plan.name = "Timestamp Plan";
+    plan.daysPerWeek = 1;
+    plan.createdAt = "2000-01-01T00:00:00Z";
+    plan.updatedAt = "2000-01-01T00:00:00Z";
+
+    const int64_t planId = repo.save(plan);
+    const auto created = repo.findById(planId);
+    ASSERT_TRUE(created.has_value());
+    // An explicit timestamp is honoured on INSERT (imports).
+    EXPECT_EQ(created->createdAt, "2000-01-01T00:00:00Z");
+    EXPECT_EQ(created->updatedAt, "2000-01-01T00:00:00Z");
+
+    auto changed = *created;
+    changed.name = "Timestamp Plan v2";
+    repo.save(changed);
+
+    const auto updated = repo.findById(planId);
+    ASSERT_TRUE(updated.has_value());
+    EXPECT_EQ(updated->name, "Timestamp Plan v2");
+    // created_at is preserved, updated_at always reflects the save.
+    EXPECT_EQ(updated->createdAt, "2000-01-01T00:00:00Z");
+    EXPECT_NE(updated->updatedAt, "2000-01-01T00:00:00Z");
+}
+
+TEST_F(DatabaseTest, PlanAutoIndexesFollowExplicitOnes) {
+    const int64_t userId = createUser();
+    PlanRepository repo(*db);
+
+    PlanExerciseRecord first;
+    first.exerciseId = 1;
+    first.sets = 3;
+    first.reps = 5;
+    first.position = 0;
+
+    PlanExerciseRecord second;
+    second.exerciseId = 3;
+    second.sets = 3;
+    second.reps = 5;
+    second.position = -1; // automatic -> after position 0
+
+    PlanDayRecord explicitDay;
+    explicitDay.dayIndex = 1;
+    explicitDay.name = "Explicit";
+    explicitDay.exercises = {first, second};
+
+    PlanDayRecord autoDay;
+    autoDay.dayIndex = -1; // automatic -> after day 1
+    autoDay.name = "Auto";
+    autoDay.exercises = {first};
+
+    PlanRecord plan;
+    plan.userId = userId;
+    plan.days = {explicitDay, autoDay};
+
+    const int64_t planId = repo.save(plan);
+    const auto loaded = repo.findById(planId);
+    ASSERT_TRUE(loaded.has_value());
+    ASSERT_EQ(loaded->days.size(), 2u);
+    EXPECT_EQ(loaded->days[0].dayIndex, 1);
+    EXPECT_EQ(loaded->days[1].dayIndex, 2);
+    ASSERT_EQ(loaded->days[0].exercises.size(), 2u);
+    EXPECT_EQ(loaded->days[0].exercises[0].position, 0);
+    EXPECT_EQ(loaded->days[0].exercises[1].position, 1);
+}
+
+TEST_F(DatabaseTest, PlanRejectsDuplicateExplicitIndexes) {
+    const int64_t userId = createUser();
+    PlanRepository repo(*db);
+
+    PlanExerciseRecord exercise;
+    exercise.exerciseId = 1;
+    exercise.sets = 3;
+    exercise.reps = 5;
+
+    PlanRecord duplicateDays;
+    duplicateDays.userId = userId;
+    PlanDayRecord dayOne;
+    dayOne.dayIndex = 0;
+    PlanDayRecord dayTwo;
+    dayTwo.dayIndex = 0;
+    duplicateDays.days = {dayOne, dayTwo};
+    EXPECT_THROW(repo.save(duplicateDays), std::invalid_argument);
+
+    PlanRecord duplicatePositions;
+    duplicatePositions.userId = userId;
+    PlanExerciseRecord posZeroA = exercise;
+    posZeroA.position = 0;
+    PlanExerciseRecord posZeroB = exercise;
+    posZeroB.position = 0;
+    PlanDayRecord day;
+    day.exercises = {posZeroA, posZeroB};
+    duplicatePositions.days = {day};
+    EXPECT_THROW(repo.save(duplicatePositions), std::invalid_argument);
+
+    // Both failed saves were rolled back completely.
+    EXPECT_TRUE(repo.findByUser(userId).empty());
+}
+
+TEST(SqlTimeTest, ParsesCanonicalTimestamp) {
+    const auto parsed = sql::fromIso("2026-03-20T14:22:00Z");
+    EXPECT_EQ(sql::toIso(parsed), "2026-03-20T14:22:00Z");
+}
+
+TEST(SqlTimeTest, RejectsTrailingCharacters) {
+    EXPECT_THROW(sql::fromIso("2026-01-01T00:00:00Zgarbage"), std::runtime_error);
+    EXPECT_THROW(sql::fromIso("2026-01-01T00:00:00"), std::runtime_error);
+}
+
+TEST(SqlTimeTest, RejectsImpossibleDates) {
+    EXPECT_THROW(sql::fromIso("2026-02-30T00:00:00Z"), std::runtime_error);
+    EXPECT_THROW(sql::fromIso("2026-13-01T00:00:00Z"), std::runtime_error);
+}
+
+TEST(SqlTimeTest, RejectsGarbage) {
+    EXPECT_THROW(sql::fromIso("not-a-date"), std::runtime_error);
+    EXPECT_THROW(sql::fromIso(""), std::runtime_error);
+}
+
 TEST_F(DatabaseTest, RejectsUnknownExerciseForOneRepMax) {
     core::UserConstraints constraints;
     const auto profile = core::UserProfile::create(
@@ -531,6 +657,34 @@ TEST(DatabaseInitializerTest, RollsBackSeedOnExistingDatabase) {
                     "SELECT COUNT(*) FROM exercises WHERE id = 999;");
     ASSERT_TRUE(check.step());
     EXPECT_EQ(check.columnInt(0), 0);
+}
+
+TEST(DatabaseInitializerTest, SeedSurfacesConstraintViolations) {
+    Database db(":memory:");
+    DatabaseInitializer(db, WORKOUT_DATA_DIR).initialize();
+
+    TempDir data("bad_seed_value");
+    data.write("seed.sql",
+               "INSERT INTO exercises (id, name, difficulty) VALUES (900, 'Bad', 9)\n"
+               "ON CONFLICT (id) DO NOTHING;\n");
+
+    // INSERT OR IGNORE would have dropped this row silently.
+    EXPECT_THROW(DatabaseInitializer(db, data.path()).initialize(), std::runtime_error);
+
+    Statement check(db.getRawConnection(),
+                    "SELECT COUNT(*) FROM exercises WHERE id = 900;");
+    ASSERT_TRUE(check.step());
+    EXPECT_EQ(check.columnInt(0), 0);
+}
+
+TEST(DatabaseSeedFileTest, UsesUpsertInsteadOfInsertOrIgnore) {
+    std::ifstream seed(std::string(WORKOUT_DATA_DIR) + "/seed.sql", std::ios::binary);
+    ASSERT_TRUE(seed.good());
+    const std::string content((std::istreambuf_iterator<char>(seed)),
+                              std::istreambuf_iterator<char>());
+
+    EXPECT_EQ(content.find("INSERT OR IGNORE"), std::string::npos);
+    EXPECT_NE(content.find("ON CONFLICT"), std::string::npos);
 }
 
 TEST_F(DatabaseTest, RejectsInvalidConstraintValues) {
