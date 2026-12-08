@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -22,7 +23,7 @@ struct PlanExerciseRecord {
     int64_t id = -1;
     int64_t planDayId = -1;
     core::ExerciseId exerciseId = -1;
-    int position = -1;              // < 0 -> position in the vector
+    int position = -1;              // < 0 -> after the highest explicit position
     int sets = 0;
     int reps = 0;
     int restSec = 60;
@@ -33,7 +34,7 @@ struct PlanExerciseRecord {
 struct PlanDayRecord {
     int64_t id = -1;
     int64_t planId = -1;
-    int dayIndex = -1;              // < 0 -> position in the vector
+    int dayIndex = -1;              // < 0 -> after the highest explicit index
     std::string name;
     std::vector<PlanExerciseRecord> exercises;
 };
@@ -58,8 +59,9 @@ public:
     /**
      * @brief INSERT (id < 0) or UPDATE a plan together with its days and exercises.
      *
-     * Days and exercises are replaced as a whole; ordering comes from
-     * position/dayIndex, or from the vector order when the value is negative.
+     * Days and exercises are replaced as a whole. A negative dayIndex or
+     * position receives the value after the highest explicit one in the same
+     * save; duplicate explicit values are rejected with std::invalid_argument.
      */
     int64_t save(const PlanRecord& plan) {
         if (plan.userId <= 0) {
@@ -70,7 +72,11 @@ public:
         try {
             const std::string now = sql::nowIso();
             const std::string createdAt = plan.createdAt.empty() ? now : plan.createdAt;
-            const std::string updatedAt = plan.updatedAt.empty() ? now : plan.updatedAt;
+            // An explicit timestamp is only honoured on INSERT (for imports).
+            // UPDATE always refreshes updated_at, so the repository remains the
+            // source of truth for modification time.
+            const std::string updatedAt =
+                plan.id <= 0 && !plan.updatedAt.empty() ? plan.updatedAt : now;
 
             int daysPerWeek = plan.daysPerWeek;
             if (daysPerWeek <= 0) {
@@ -249,9 +255,20 @@ private:
             VALUES (?, ?, ?, ?, ?, ?, ?, ?);
         )");
 
-        int autoDayIndex = 0;
+        std::set<int> usedDayIndexes;
         for (const auto& day : days) {
-            const int dayIndex = day.dayIndex >= 0 ? day.dayIndex : autoDayIndex;
+            int dayIndex = day.dayIndex;
+            if (dayIndex < 0) {
+                // Continue after the highest explicit index so that automatic
+                // days never collide with explicit ones.
+                dayIndex = usedDayIndexes.empty() ? 0 : *usedDayIndexes.rbegin() + 1;
+            }
+            if (!usedDayIndexes.insert(dayIndex).second) {
+                throw std::invalid_argument(
+                    "PlanRepository::save: duplicate day index " +
+                    std::to_string(dayIndex));
+            }
+
             dayIns.bind(1, planId);
             dayIns.bind(2, dayIndex);
             dayIns.bind(3, day.name);
@@ -259,7 +276,7 @@ private:
             const int64_t dayId = db_.lastInsertRowId();
             dayIns.reset();
 
-            int autoPosition = 0;
+            std::set<int> usedPositions;
             for (const auto& exercise : day.exercises) {
                 if (exercise.exerciseId <= 0) {
                     throw std::invalid_argument(
@@ -270,8 +287,16 @@ private:
                         "PlanRepository::save: sets and reps must be positive");
                 }
 
-                const int position =
-                    exercise.position >= 0 ? exercise.position : autoPosition;
+                int position = exercise.position;
+                if (position < 0) {
+                    position = usedPositions.empty() ? 0 : *usedPositions.rbegin() + 1;
+                }
+                if (!usedPositions.insert(position).second) {
+                    throw std::invalid_argument(
+                        "PlanRepository::save: duplicate exercise position " +
+                        std::to_string(position) + " in day " +
+                        std::to_string(dayIndex));
+                }
 
                 exerciseIns.bind(1, dayId);
                 exerciseIns.bind(2, exercise.exerciseId);
@@ -287,10 +312,7 @@ private:
                 exerciseIns.bind(8, exercise.notes);
                 exerciseIns.exec();
                 exerciseIns.reset();
-
-                ++autoPosition;
             }
-            ++autoDayIndex;
         }
     }
 
