@@ -28,7 +28,9 @@ workout::infra::Database db("workout.db");
 workout::infra::DatabaseInitializer(db, "data").initialize();
 ```
 
-`seed.sql` uses `INSERT OR IGNORE` and is applied on every run, so `initialize()` is safe to repeat.
+`seed.sql` is idempotent: it uses `INSERT ... ON CONFLICT (id) DO NOTHING` and is applied on every
+run, so `initialize()` is safe to repeat. Unlike `INSERT OR IGNORE`, a `CHECK`, `NOT NULL` or
+foreign-key violation in the seed still fails and rolls the run back.
 Do not apply `schema.sql` to an existing database: it uses `CREATE TABLE IF NOT EXISTS`, so it
 would only bump `user_version` without adding new columns. Existing databases must go through the
 migration files.
@@ -241,8 +243,8 @@ An exercise is available when all `required_equipment` bits are present in `avai
 
 ### `PlanRepository`
 
-Works with DTOs (`PlanRecord`, `PlanDayRecord`, `PlanExerciseRecord`) so that it does not
-depend on `core::WorkoutPlan` before `feature/plan-generator` is merged.
+Works with DTOs (`PlanRecord`, `PlanDayRecord`, `PlanExerciseRecord`) so that it stays independent
+of plan generation; the caller maps `core::WorkoutPlan` to and from these records.
 
 | Method | Behavior |
 |---|---|
@@ -252,12 +254,17 @@ depend on `core::WorkoutPlan` before `feature/plan-generator` is merged.
 | `setActive(planId)` | Clears the active flag on the user's other plans |
 | `remove(planId)` | Deletes days and exercises via cascade |
 
-Ordering: `dayIndex < 0` → the position in the vector is used; `position < 0` → the position
-in the vector is used. `sets` and `reps` must be > 0, `exerciseId` > 0.
+Ordering: a negative `dayIndex` or `position` gets the value after the highest explicit one in the
+same save, so automatic and explicit values never collide. Duplicate explicit values are rejected
+with `std::invalid_argument`. `sets` and `reps` must be > 0, `exerciseId` > 0.
+
+On UPDATE, `updated_at` is always set to the current time; a caller-supplied `updatedAt` is only
+honoured on INSERT (for imports).
 
 ## Invariants
 
-1. Time is stored in UTC only, in the `YYYY-MM-DDTHH:MM:SSZ` format.
+1. Time is stored in UTC only, in the `YYYY-MM-DDTHH:MM:SSZ` format. Parsing is strict: trailing
+   characters and impossible dates (for example February 30) are rejected.
 2. `body_fat_pct = -1.0` means "unknown"; the repository also reads SQL `NULL` as `-1.0`.
 3. A user has at most one active plan.
 4. Deleting a profile cascades to its 1RM entries and plans.
