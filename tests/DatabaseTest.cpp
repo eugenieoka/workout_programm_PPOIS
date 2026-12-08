@@ -7,7 +7,10 @@
 #include "db/UserRepository.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -31,6 +34,68 @@ int schemaVersion(Database& db) {
     }
     return stmt.columnInt(0);
 }
+
+bool hasTable(Database& db, const std::string& name) {
+    Statement stmt(db.getRawConnection(),
+                   "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?;");
+    stmt.bind(1, name);
+    return stmt.step();
+}
+
+bool hasColumn(Database& db, const std::string& table, const std::string& column) {
+    // PRAGMA table_info does not accept bind parameters; the table name is a
+    // test constant, so concatenation is safe here.
+    Statement stmt(db.getRawConnection(), "PRAGMA table_info(" + table + ");");
+    while (stmt.step()) {
+        if (stmt.columnText(1) == column) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Temporary data directory with a unique name per test.
+class TempDir {
+public:
+    explicit TempDir(const std::string& name)
+        : path_(std::filesystem::temp_directory_path() /
+                ("workout_db_test_" + name + "_" +
+                 std::to_string(std::chrono::steady_clock::now()
+                                    .time_since_epoch()
+                                    .count()))) {
+        std::filesystem::create_directories(path_);
+    }
+
+    ~TempDir() {
+        std::error_code error;
+        std::filesystem::remove_all(path_, error);
+    }
+
+    TempDir(const TempDir&) = delete;
+    TempDir& operator=(const TempDir&) = delete;
+
+    [[nodiscard]] std::string path() const { return path_.string(); }
+
+    void write(const std::string& relative, const std::string& content) const {
+        const std::filesystem::path file = path_ / relative;
+        std::filesystem::create_directories(file.parent_path());
+        std::ofstream out(file, std::ios::binary);
+        out << content;
+        if (!out) {
+            throw std::runtime_error("Failed to write " + file.string());
+        }
+    }
+
+    void copyFile(const std::string& source, const std::string& relative) const {
+        const std::filesystem::path target = path_ / relative;
+        std::filesystem::create_directories(target.parent_path());
+        std::filesystem::copy_file(source, target,
+                                   std::filesystem::copy_options::overwrite_existing);
+    }
+
+private:
+    std::filesystem::path path_;
+};
 
 class DatabaseTest : public ::testing::Test {
 protected:
@@ -394,6 +459,114 @@ TEST(DatabaseInitializerTest, RejectsNewerSchemaVersion) {
 
     EXPECT_THROW(DatabaseInitializer(db, WORKOUT_DATA_DIR).initialize(),
                  std::runtime_error);
+}
+
+TEST(DatabaseInitializerTest, RollsBackFailedMigration) {
+    Database db(":memory:");
+    db.executeFile(std::string(WORKOUT_FIXTURES_DIR) + "/schema_v1.sql");
+    db.execute("INSERT INTO exercises (id, name) VALUES (1, 'Legacy Squat');");
+
+    TempDir data("failed_migration");
+    data.write("seed.sql", "");
+    data.write("migrations/002_add_selection_priority.sql",
+               "ALTER TABLE exercises ADD COLUMN selection_priority INTEGER NOT NULL DEFAULT 50\n"
+               "    CHECK (selection_priority BETWEEN 0 AND 100);\n"
+               "INSERT INTO missing_table (id) VALUES (1);\n"
+               "PRAGMA user_version = 2;\n");
+
+    EXPECT_THROW(DatabaseInitializer(db, data.path()).initialize(), std::runtime_error);
+
+    // The ALTER and the version bump were rolled back together.
+    EXPECT_EQ(schemaVersion(db), 1);
+    EXPECT_FALSE(hasColumn(db, "exercises", "selection_priority"));
+
+    Statement legacy(db.getRawConnection(), "SELECT name FROM exercises WHERE id = 1;");
+    ASSERT_TRUE(legacy.step());
+    EXPECT_EQ(legacy.columnText(0), "Legacy Squat");
+}
+
+TEST(DatabaseInitializerTest, RollsBackMigrationThatDoesNotBumpVersion) {
+    Database db(":memory:");
+    db.executeFile(std::string(WORKOUT_FIXTURES_DIR) + "/schema_v1.sql");
+
+    TempDir data("missing_version_bump");
+    data.write("seed.sql", "");
+    data.write("migrations/002_add_selection_priority.sql",
+               "ALTER TABLE exercises ADD COLUMN selection_priority INTEGER NOT NULL DEFAULT 50;\n");
+
+    EXPECT_THROW(DatabaseInitializer(db, data.path()).initialize(), std::runtime_error);
+
+    EXPECT_EQ(schemaVersion(db), 1);
+    EXPECT_FALSE(hasColumn(db, "exercises", "selection_priority"));
+}
+
+TEST(DatabaseInitializerTest, RollsBackFreshSchemaWhenSeedFails) {
+    Database db(":memory:");
+
+    TempDir data("failed_seed");
+    data.copyFile(std::string(WORKOUT_DATA_DIR) + "/schema.sql", "schema.sql");
+    data.write("seed.sql", "INSERT INTO missing_table (id) VALUES (1);\n");
+
+    EXPECT_THROW(DatabaseInitializer(db, data.path()).initialize(), std::runtime_error);
+
+    // Initialization is all-or-nothing for a fresh file.
+    EXPECT_EQ(schemaVersion(db), 0);
+    EXPECT_FALSE(hasTable(db, "exercises"));
+    EXPECT_FALSE(hasTable(db, "user_profiles"));
+}
+
+TEST(DatabaseInitializerTest, RollsBackSeedOnExistingDatabase) {
+    Database db(":memory:");
+    DatabaseInitializer(db, WORKOUT_DATA_DIR).initialize();
+
+    TempDir data("failed_reseed");
+    data.write("seed.sql",
+               "INSERT OR IGNORE INTO exercises (id, name) VALUES (999, 'Partial Seed');\n"
+               "INSERT INTO missing_table (id) VALUES (1);\n");
+
+    EXPECT_THROW(DatabaseInitializer(db, data.path()).initialize(), std::runtime_error);
+
+    EXPECT_EQ(schemaVersion(db), 2);
+    Statement check(db.getRawConnection(),
+                    "SELECT COUNT(*) FROM exercises WHERE id = 999;");
+    ASSERT_TRUE(check.step());
+    EXPECT_EQ(check.columnInt(0), 0);
+}
+
+TEST_F(DatabaseTest, RejectsInvalidConstraintValues) {
+    EXPECT_THROW(
+        db->execute(
+            "INSERT INTO exercises (id, name, selection_priority) VALUES (500, 'Bad priority', 101);"),
+        std::runtime_error);
+    EXPECT_THROW(
+        db->execute(
+            "INSERT INTO exercises (id, name, difficulty) VALUES (501, 'Bad difficulty', 0);"),
+        std::runtime_error);
+
+    const int64_t userId = createUser();
+    db->execute("INSERT INTO workout_plans (user_id, days_per_week) VALUES (" +
+                std::to_string(userId) + ", 3);");
+    const int64_t planId = db->lastInsertRowId();
+
+    EXPECT_THROW(
+        db->execute("INSERT INTO plan_days (plan_id, day_index) VALUES (" +
+                    std::to_string(planId) + ", -1);"),
+        std::runtime_error);
+
+    db->execute("INSERT INTO plan_days (plan_id, day_index) VALUES (" +
+                std::to_string(planId) + ", 0);");
+    const int64_t dayId = db->lastInsertRowId();
+
+    EXPECT_THROW(
+        db->execute("INSERT INTO plan_exercises "
+                    "(plan_day_id, exercise_id, position, sets, reps) VALUES (" +
+                    std::to_string(dayId) + ", 1, 0, 0, 10);"),
+        std::runtime_error);
+    EXPECT_THROW(
+        db->execute("INSERT INTO plan_exercises "
+                    "(plan_day_id, exercise_id, position, sets, reps) VALUES (" +
+                    std::to_string(dayId) + ", 1, 0, 3, 0);"),
+        std::runtime_error);
 }
 
 } // namespace
