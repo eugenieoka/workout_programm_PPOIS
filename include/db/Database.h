@@ -106,8 +106,11 @@ public:
         if (!inTransaction_) {
             throw std::logic_error("Database: no transaction in progress");
         }
-        execute("ROLLBACK;");
+        // Reset the flag before issuing ROLLBACK: if SQLite already rolled the
+        // transaction back because of a fatal error, the statement fails, and
+        // the connection must not be left in a "transaction in progress" state.
         inTransaction_ = false;
+        execute("ROLLBACK;");
     }
 
     [[nodiscard]] bool inTransaction() const noexcept { return inTransaction_; }

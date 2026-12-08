@@ -16,6 +16,35 @@ constexpr Migration kMigrations[] = {
     {2, "migrations/002_add_selection_priority.sql"},
 };
 
+[[nodiscard]] int readUserVersion(Database& db) {
+    Statement stmt(db.getRawConnection(), "PRAGMA user_version;");
+    if (!stmt.step()) {
+        throw std::runtime_error(
+            "DatabaseInitializer: failed to read PRAGMA user_version");
+    }
+    return stmt.columnInt(0);
+}
+
+// Roll back without hiding the original exception.
+void rollbackQuietly(Database& db) noexcept {
+    try {
+        db.rollback();
+    } catch (...) {
+    }
+}
+
+template <typename Fn>
+void runInTransaction(Database& db, Fn&& operation) {
+    db.beginTransaction();
+    try {
+        operation();
+        db.commit();
+    } catch (...) {
+        rollbackQuietly(db);
+        throw;
+    }
+}
+
 } // namespace
 
 DatabaseInitializer::DatabaseInitializer(Database& db, std::string dataDir)
@@ -32,7 +61,18 @@ void DatabaseInitializer::initialize() {
     }
 
     if (version == 0) {
-        db_.executeFile(dataPath("schema.sql"));
+        // A fresh database is created completely or not at all: if the schema
+        // or the seed fails, the file stays empty and initialization can be
+        // retried.
+        runInTransaction(db_, [this] {
+            db_.executeFile(dataPath("schema.sql"));
+            if (readUserVersion(db_) != kCurrentSchemaVersion) {
+                throw std::runtime_error(
+                    "DatabaseInitializer: schema.sql did not set schema version " +
+                    std::to_string(kCurrentSchemaVersion));
+            }
+            db_.executeFile(dataPath("seed.sql"));
+        });
     } else {
         for (int target = version + 1; target <= kCurrentSchemaVersion; ++target) {
             const Migration* migration = nullptr;
@@ -47,11 +87,26 @@ void DatabaseInitializer::initialize() {
                     "DatabaseInitializer: no migration for schema version " +
                     std::to_string(target));
             }
-            db_.executeFile(dataPath(migration->file));
-        }
-    }
 
-    db_.executeFile(dataPath("seed.sql"));
+            // Each migration is atomic: a failing statement or a missing
+            // version bump rolls the whole file back.
+            runInTransaction(db_, [this, migration, target] {
+                db_.executeFile(dataPath(migration->file));
+                const int actual = readUserVersion(db_);
+                if (actual != target) {
+                    throw std::runtime_error(
+                        "DatabaseInitializer: migration '" +
+                        std::string(migration->file) +
+                        "' did not set schema version " + std::to_string(target) +
+                        " (got " + std::to_string(actual) + ")");
+                }
+            });
+        }
+
+        // The catalog is refreshed on every run; the seed itself is atomic,
+        // so a broken seed cannot leave a partially updated catalog.
+        runInTransaction(db_, [this] { db_.executeFile(dataPath("seed.sql")); });
+    }
 
     const int actual = readSchemaVersion();
     if (actual != kCurrentSchemaVersion) {
@@ -63,12 +118,7 @@ void DatabaseInitializer::initialize() {
 }
 
 int DatabaseInitializer::readSchemaVersion() {
-    Statement stmt(db_.getRawConnection(), "PRAGMA user_version;");
-    if (!stmt.step()) {
-        throw std::runtime_error(
-            "DatabaseInitializer: failed to read PRAGMA user_version");
-    }
-    return stmt.columnInt(0);
+    return readUserVersion(db_);
 }
 
 std::string DatabaseInitializer::dataPath(const std::string& relative) const {
