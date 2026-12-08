@@ -171,6 +171,7 @@ std::string Exercise::toJson() const {
     root["Difficulty"] = difficulty_;
     root["Met"] = met_;
     root["EstimatedSetDurationSec"] = estimatedSetDurationSec_;
+    root["SelectionPriority"] = selectionPriority_;
     root["Instructions"] = instructions_;
     root["VideoUrl"] = videoUrl_;
     root["IsPowerliftingLift"] = isPowerliftingLift_;
@@ -236,6 +237,7 @@ Exercise Exercise::fromJson(const std::string& text) {
         data.met = valueOr<double>(root, "Met", 0.0);
         data.estimatedSetDurationSec =
             valueOr<int>(root, "EstimatedSetDurationSec", 60);
+        data.selectionPriority = valueOr<int>(root, "SelectionPriority", 50);
         data.instructions = valueOr<std::string>(root, "Instructions", {});
         data.videoUrl = valueOr<std::string>(root, "VideoUrl", {});
         data.isPowerliftingLift = valueOr<bool>(root, "IsPowerliftingLift", false);

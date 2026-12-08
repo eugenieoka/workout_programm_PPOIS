@@ -28,6 +28,8 @@ constexpr uint8_t kMaxDifficulty = 5;
 constexpr double kMaxMet = 30.0;
 constexpr int kMinSetDurationSec = 5;
 constexpr int kMaxSetDurationSec = 1800;
+constexpr int kMinSelectionPriority = 0;
+constexpr int kMaxSelectionPriority = 100;
 
 constexpr int kNonPreferredUnilateralPenalty = 10;
 
@@ -181,6 +183,11 @@ std::string validateExerciseData(const ExerciseData& data) {
         addError("Estimated set duration must be between 5 and 1800 seconds");
     }
 
+    if (data.selectionPriority < kMinSelectionPriority ||
+        data.selectionPriority > kMaxSelectionPriority) {
+        addError("Selection priority must be between 0 and 100");
+    }
+
     if (data.regressionId && *data.regressionId <= 0) {
         addError("Regression id must be positive");
     }
@@ -294,7 +301,8 @@ std::optional<Exercise> Exercise::create(
     bool deepKneeFlexion,
     bool isUnilateral,
     std::optional<ExerciseId> regressionId,
-    std::optional<ExerciseId> progressionId) {
+    std::optional<ExerciseId> progressionId,
+    int selectionPriority) {
     ExerciseData data;
     data.id = id;
     data.name = std::move(name);
@@ -320,6 +328,7 @@ std::optional<Exercise> Exercise::create(
     data.isUnilateral = isUnilateral;
     data.regressionId = regressionId;
     data.progressionId = progressionId;
+    data.selectionPriority = selectionPriority;
 
     if (!detail::validateExerciseData(data).empty()) {
         return std::nullopt;
@@ -360,7 +369,8 @@ Exercise::Exercise(const ExerciseData& data)
       deepKneeFlexion_(data.deepKneeFlexion),
       isUnilateral_(data.isUnilateral),
       regressionId_(data.regressionId),
-      progressionId_(data.progressionId) {}
+      progressionId_(data.progressionId),
+      selectionPriority_(data.selectionPriority) {}
 
 bool Exercise::isCompatibleWith(const UserConstraints& constraints) const noexcept {
     if (!hasEquipment(constraints.availableEquipment, requiredEquipment_)) {

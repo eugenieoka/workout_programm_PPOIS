@@ -36,6 +36,7 @@ TEST(ExerciseJson, SerializesAllFields) {
     EXPECT_NE(text.find("\"Difficulty\": 3"), std::string::npos);
     EXPECT_NE(text.find("\"Met\": 6.0"), std::string::npos);
     EXPECT_NE(text.find("\"EstimatedSetDurationSec\": 90"), std::string::npos);
+    EXPECT_NE(text.find("\"SelectionPriority\": 55"), std::string::npos);
     EXPECT_NE(text.find("\"IsPowerliftingLift\": true"), std::string::npos);
     EXPECT_NE(text.find("\"Flags\": {"), std::string::npos);
     EXPECT_NE(text.find("\"AxialLoading\": false"), std::string::npos);
@@ -65,6 +66,7 @@ TEST(ExerciseJson, RoundTrips) {
     EXPECT_DOUBLE_EQ(restored.getMET(), exercise->getMET());
     EXPECT_EQ(restored.getEstimatedSetDurationSec(),
               exercise->getEstimatedSetDurationSec());
+    EXPECT_EQ(restored.getSelectionPriority(), exercise->getSelectionPriority());
     EXPECT_EQ(restored.getInstructions(), exercise->getInstructions());
     EXPECT_EQ(restored.getVideoUrl(), exercise->getVideoUrl());
     EXPECT_EQ(restored.isPowerliftingLift(), exercise->isPowerliftingLift());
@@ -118,6 +120,7 @@ TEST(ExerciseJson, AppliesDefaultsForMinimalJson) {
     EXPECT_EQ(exercise.getDifficulty(), 3);
     EXPECT_DOUBLE_EQ(exercise.getMET(), 0.0);
     EXPECT_EQ(exercise.getEstimatedSetDurationSec(), 60);
+    EXPECT_EQ(exercise.getSelectionPriority(), 50);
     EXPECT_EQ(exercise.getInstructions(), "");
     EXPECT_EQ(exercise.getVideoUrl(), "");
     EXPECT_FALSE(exercise.isPowerliftingLift());

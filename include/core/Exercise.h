@@ -109,6 +109,7 @@ struct ExerciseData {
     bool isUnilateral = false;
     std::optional<ExerciseId> regressionId;
     std::optional<ExerciseId> progressionId;
+    int selectionPriority = 50;
 };
 
 // Exercise
@@ -140,7 +141,8 @@ public:
         bool deepKneeFlexion = false,
         bool isUnilateral = false,
         std::optional<ExerciseId> regressionId = std::nullopt,
-        std::optional<ExerciseId> progressionId = std::nullopt
+        std::optional<ExerciseId> progressionId = std::nullopt,
+        int selectionPriority = 50
     );
 
     static Exercise createFromDb(const ExerciseData& data);
@@ -174,6 +176,9 @@ public:
     // Substitution chain
     [[nodiscard]] std::optional<ExerciseId> getRegressionId() const noexcept { return regressionId_; }
     [[nodiscard]] std::optional<ExerciseId> getProgressionId() const noexcept { return progressionId_; }
+
+    // Catalog preference used by PlanGenerator. 0 = lowest, 100 = highest.
+    [[nodiscard]] int getSelectionPriority() const noexcept { return selectionPriority_; }
 
     // Compatibility
     [[nodiscard]] bool isCompatibleWith(const UserConstraints& constraints) const noexcept;
@@ -216,6 +221,7 @@ private:
 
     std::optional<ExerciseId> regressionId_;
     std::optional<ExerciseId> progressionId_;
+    int selectionPriority_ = 50;
 
     explicit Exercise(const ExerciseData& data);
 };

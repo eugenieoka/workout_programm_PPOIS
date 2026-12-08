@@ -88,6 +88,7 @@ TEST(ExerciseCreate, CreatesValidExercise) {
     EXPECT_FALSE(exercise->isUnilateral());
     EXPECT_FALSE(exercise->getRegressionId().has_value());
     EXPECT_FALSE(exercise->getProgressionId().has_value());
+    EXPECT_EQ(exercise->getSelectionPriority(), 55);
 }
 
 TEST(ExerciseCreate, RejectsInvalidData) {
@@ -155,6 +156,9 @@ TEST(ExerciseCreate, RejectsInvalidData) {
     expectRejected([](ExerciseData& data) { data.estimatedSetDurationSec = 4; });
     expectRejected([](ExerciseData& data) { data.estimatedSetDurationSec = 1801; });
 
+    expectRejected([](ExerciseData& data) { data.selectionPriority = -1; });
+    expectRejected([](ExerciseData& data) { data.selectionPriority = 101; });
+
     expectRejected([](ExerciseData& data) { data.regressionId = 0; });
     expectRejected([](ExerciseData& data) { data.progressionId = 0; });
     expectRejected([](ExerciseData& data) {
@@ -176,11 +180,13 @@ TEST(ExerciseCreate, AcceptsBoundaryValues) {
     data.difficulty = 1;
     data.met = 0.0;
     data.estimatedSetDurationSec = 5;
+    data.selectionPriority = 0;
     EXPECT_TRUE(test::createExercise(data).has_value());
 
     data.difficulty = 5;
     data.met = 30.0;
     data.estimatedSetDurationSec = 1800;
+    data.selectionPriority = 100;
     EXPECT_TRUE(test::createExercise(data).has_value());
 
     data.id = 0;

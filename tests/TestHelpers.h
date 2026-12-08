@@ -30,6 +30,7 @@ inline core::ExerciseData validExerciseData(core::ExerciseId id = -1) {
     data.instructions = "Lie on the bench and press.";
     data.videoUrl = "https://example.com/bench";
     data.isPowerliftingLift = true;
+    data.selectionPriority = 55;
     return data;
 }
 
@@ -58,7 +59,8 @@ inline std::optional<core::Exercise> createExercise(const core::ExerciseData& da
         data.deepKneeFlexion,
         data.isUnilateral,
         data.regressionId,
-        data.progressionId);
+        data.progressionId,
+        data.selectionPriority);
 }
 
 inline std::optional<core::Exercise> makeValidExercise(core::ExerciseId id = -1) {
