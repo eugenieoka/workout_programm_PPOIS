@@ -16,8 +16,9 @@ namespace workout::infra {
  *  - newer than current: throws, because the database was created by a newer
  *    build of the application.
  *
- * After the schema is ready, seed.sql is applied on every run. The seed uses
- * INSERT OR IGNORE, so it is safe to run repeatedly.
+ * After the schema is ready, seed.sql is applied on every run. The seed is
+ * idempotent (INSERT ... ON CONFLICT (id) DO NOTHING), so it is safe to run
+ * repeatedly while data errors still fail loudly.
  */
 class DatabaseInitializer {
 public:

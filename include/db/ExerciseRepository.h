@@ -277,8 +277,9 @@ private:
         }
 
         Statement ins(db_.getRawConnection(),
-                      "INSERT OR IGNORE INTO exercise_secondary_muscles "
-                      "(exercise_id, muscle_group) VALUES (?, ?);");
+                      "INSERT INTO exercise_secondary_muscles "
+                      "(exercise_id, muscle_group) VALUES (?, ?) "
+                      "ON CONFLICT (exercise_id, muscle_group) DO NOTHING;");
         for (const auto muscle : muscles) {
             ins.bind(1, id);
             ins.bind(2, static_cast<int>(muscle));

@@ -1,7 +1,9 @@
 -- Base exercise catalog.
 -- Numeric values match the enums in include/core/Exercise.h and Types.h.
 -- selection_priority: 0 = lowest, 100 = highest preference for PlanGenerator.
-INSERT OR IGNORE INTO exercises (
+-- ON CONFLICT (id) DO NOTHING keeps the seed idempotent while still letting
+-- CHECK/NOT NULL/FOREIGN KEY violations surface instead of being swallowed.
+INSERT INTO exercises (
     id, name, primary_muscle, structure, kind, purpose_type, movement_pattern,
     required_equipment, optional_equipment, difficulty, met, estimated_set_duration_sec,
     is_powerlifting_lift, axial_loading, spinal_flexion, overhead_motion,
@@ -43,10 +45,11 @@ INSERT OR IGNORE INTO exercises (
 (33, 'Chin-up',                2, 0, 0, 0, 6,   32,    0, 4, 5.0,  60, 0, 0, 0, 0, 0, 0, NULL, 4,     85),
 (34, 'Goblet Squat',           5, 0, 0, 1, 0,    2,  256, 2, 5.0,  60, 0, 0, 0, 0, 1, 0, NULL, 7,     70),
 (35, 'Barbell Hip Thrust',     6, 0, 0, 1, 1, 1025,    0, 2, 4.0,  60, 0, 0, 0, 0, 0, 0, NULL, 5,     80),
-(36, 'Incline Barbell Bench Press', 0, 0, 0, 0, 3, 1025, 0, 3, 5.0, 75, 0, 0, 0, 0, 0, 0, 29, NULL, 95);
+(36, 'Incline Barbell Bench Press', 0, 0, 0, 0, 3, 1025, 0, 3, 5.0, 75, 0, 0, 0, 0, 0, 0, 29, NULL, 95)
+ON CONFLICT (id) DO NOTHING;
 
 -- Secondary muscle groups.
-INSERT OR IGNORE INTO exercise_secondary_muscles (exercise_id, muscle_group) VALUES
+INSERT INTO exercise_secondary_muscles (exercise_id, muscle_group) VALUES
 ( 1,  6), ( 1,  7), ( 1, 17),
 ( 2, 13), ( 2, 10), ( 2, 15),
 ( 3, 13), ( 3,  9),
@@ -78,7 +81,8 @@ INSERT OR IGNORE INTO exercise_secondary_muscles (exercise_id, muscle_group) VAL
 (33, 12), (33,  4),
 (34,  6), (34,  7),
 (35,  7), (35,  5),
-(36, 13), (36,  9);
+(36, 13), (36,  9)
+ON CONFLICT (exercise_id, muscle_group) DO NOTHING;
 
 -- Substitution chains that need forward references are set after all rows are inserted.
 UPDATE exercises SET progression_id = 7 WHERE id = 1;
