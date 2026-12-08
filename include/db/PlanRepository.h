@@ -14,8 +14,9 @@
 
 namespace workout::infra {
 
-// Database DTO layer. Mapping to core::WorkoutPlan is done by whoever implements
-// PlanGenerator, so the repository does not depend on the unmerged feature/plan-generator branch.
+// Database DTO layer. Mapping between core::WorkoutPlan and these records is
+// done by the caller (service layer), so the repository stays independent of
+// plan generation.
 
 struct PlanExerciseRecord {
     int64_t id = -1;

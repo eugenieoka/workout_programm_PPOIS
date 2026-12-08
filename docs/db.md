@@ -283,6 +283,18 @@ The current schema version is **2** (`PRAGMA user_version`). Migration history:
 
 After the run the initializer verifies that `user_version` equals the current version.
 
+## Transactional initialization
+
+Initialization is atomic:
+
+- a **fresh** database is created and seeded in one transaction: if `schema.sql` or `seed.sql` fails, the file stays at version 0 and initialization can be retried;
+- every **migration** runs in its own transaction and must set `PRAGMA user_version` to its target version before the commit; a failing statement or a forgotten version bump rolls the whole migration back;
+- `seed.sql` on an **existing** database also runs in a transaction, so a broken seed cannot leave a partially updated catalog.
+
+A failed migration therefore leaves the database on the previous version with no partial schema changes, which makes a retry safe.
+
+Migration files must not contain their own `BEGIN`/`COMMIT`; the initializer opens the transaction around each file.
+
 ## Tests
 
 `tests/DatabaseTest.cpp` is wired into CTest and verifies:
@@ -295,7 +307,10 @@ After the run the initializer verifies that `user_version` equals the current ve
 - exercise selection priority round-trip;
 - fresh database initialization with all 36 exercises at schema version 2;
 - migration from the frozen v1 schema: existing rows are preserved, priorities are applied;
-- repeated initialization and rejection of a newer schema version.
+- repeated initialization and rejection of a newer schema version;
+- rollback of a failed migration, including a migration that forgets the version bump;
+- rollback of a fresh schema when the seed fails and rollback of a reseed on an existing database;
+- rejection of out-of-range values by the `CHECK` constraints.
 
 The data path is passed through `WORKOUT_DATA_DIR`; the v1 schema fixture is passed through
 `WORKOUT_FIXTURES_DIR`.
