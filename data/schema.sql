@@ -1,7 +1,7 @@
 PRAGMA foreign_keys = ON;
 
 -- Schema version for future migrations.
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;
 
 -- 1. Exercise catalog (for ExerciseRepository)
 CREATE TABLE IF NOT EXISTS exercises (
@@ -41,7 +41,11 @@ CREATE TABLE IF NOT EXISTS exercises (
 
     -- Substitution chain
     regression_id INTEGER REFERENCES exercises(id) ON DELETE SET NULL,
-    progression_id INTEGER REFERENCES exercises(id) ON DELETE SET NULL
+    progression_id INTEGER REFERENCES exercises(id) ON DELETE SET NULL,
+
+    -- Catalog preference used by the plan generator (0 = lowest, 100 = highest)
+    selection_priority INTEGER NOT NULL DEFAULT 50
+        CHECK (selection_priority BETWEEN 0 AND 100)
 );
 
 -- Secondary muscle groups (ExerciseData::secondaryMuscles)
