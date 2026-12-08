@@ -29,7 +29,9 @@ inline std::chrono::system_clock::time_point fromIso(const std::string& iso) {
     std::tm utc{};
     std::istringstream stream(iso);
     stream >> std::get_time(&utc, "%Y-%m-%dT%H:%M:%SZ");
-    if (stream.fail()) {
+    // std::get_time stops at the first character it cannot parse, so trailing
+    // garbage ("...Zgarbage") must be rejected explicitly.
+    if (stream.fail() || stream.peek() != std::char_traits<char>::eof()) {
         throw std::runtime_error("Invalid ISO-8601 timestamp in database: " + iso);
     }
 
@@ -42,7 +44,14 @@ inline std::chrono::system_clock::time_point fromIso(const std::string& iso) {
     if (time == static_cast<std::time_t>(-1)) {
         throw std::runtime_error("Failed to convert timestamp: " + iso);
     }
-    return std::chrono::system_clock::from_time_t(time);
+
+    const auto parsed = std::chrono::system_clock::from_time_t(time);
+    // _mkgmtime/timegm normalise impossible dates (February 30 becomes March 2),
+    // so the value must survive a round-trip unchanged.
+    if (toIso(parsed) != iso) {
+        throw std::runtime_error("Invalid ISO-8601 timestamp in database: " + iso);
+    }
+    return parsed;
 }
 
 inline std::string nowIso() {
