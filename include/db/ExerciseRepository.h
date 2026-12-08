@@ -94,8 +94,8 @@ public:
                     movement_pattern, required_equipment, optional_equipment, difficulty, met,
                     estimated_set_duration_sec, instructions, video_url, is_powerlifting_lift,
                     axial_loading, spinal_flexion, overhead_motion, deep_knee_flexion,
-                    is_unilateral, regression_id, progression_id
-                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    is_unilateral, regression_id, progression_id, selection_priority
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(id) DO UPDATE SET
                     name = excluded.name,
                     description = excluded.description,
@@ -118,7 +118,8 @@ public:
                     deep_knee_flexion = excluded.deep_knee_flexion,
                     is_unilateral = excluded.is_unilateral,
                     regression_id = excluded.regression_id,
-                    progression_id = excluded.progression_id;
+                    progression_id = excluded.progression_id,
+                    selection_priority = excluded.selection_priority;
             )");
 
             bindColumns(stmt, exercise);
@@ -154,7 +155,8 @@ private:
         "id, name, description, primary_muscle, structure, kind, purpose_type, movement_pattern, "
         "required_equipment, optional_equipment, difficulty, met, estimated_set_duration_sec, "
         "instructions, video_url, is_powerlifting_lift, axial_loading, spinal_flexion, "
-        "overhead_motion, deep_knee_flexion, is_unilateral, regression_id, progression_id";
+        "overhead_motion, deep_knee_flexion, is_unilateral, regression_id, progression_id, "
+        "selection_priority";
 
     static std::string selectSql() {
         return std::string("SELECT ") + kColumns + " FROM exercises";
@@ -193,6 +195,7 @@ private:
         } else {
             stmt.bindNull(23);
         }
+        stmt.bind(24, e.getSelectionPriority());
     }
 
     static core::Exercise mapRowToExercise(const Statement& stmt,
@@ -229,6 +232,7 @@ private:
         if (!stmt.columnIsNull(22)) {
             data.progressionId = stmt.columnInt64(22);
         }
+        data.selectionPriority = stmt.columnInt(23);
 
         return core::Exercise::createFromDb(data);
     }
