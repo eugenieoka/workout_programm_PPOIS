@@ -85,6 +85,7 @@ constexpr std::string_view plansMenuText = R"(
 2. Просмотр плана
 3. Активировать план
 4. Удалить план
+5. Редактировать упражнение
 0. Назад
 )";
 
@@ -124,6 +125,8 @@ constexpr std::string_view promptFilterName =
     "Подстрока названия (Enter — все): ";
 constexpr std::string_view promptProfileId = "ID профиля: ";
 constexpr std::string_view promptPlanId = "ID плана: ";
+constexpr std::string_view promptDayNumber = "Номер дня: ";
+constexpr std::string_view promptExerciseNumber = "Номер упражнения: ";
 constexpr std::string_view promptExerciseId = "ID упражнения: ";
 constexpr std::string_view promptPlanName = "Название плана: ";
 constexpr std::string_view promptOneRepMaxKg = "1ПМ, кг: ";
@@ -161,6 +164,10 @@ constexpr std::string_view profileDeleted = "Профиль удалён.";
 constexpr std::string_view planSaved = "План сохранён. ID: ";
 constexpr std::string_view planActivated = "План активирован.";
 constexpr std::string_view planDeleted = "План удалён.";
+constexpr std::string_view planExerciseUpdated = "Упражнение обновлено.";
+constexpr std::string_view planExerciseUpdateFailed =
+    "Не удалось обновить упражнение. Проверьте параметры.";
+constexpr std::string_view emptyPlanDay = "В этом дне нет упражнений.";
 constexpr std::string_view notFound = "Не найдено.";
 constexpr std::string_view unknownCommand = "Неизвестная команда.";
 constexpr std::string_view errorPrefix = "Ошибка: ";
@@ -760,7 +767,7 @@ void ConsoleUI::catalogMenu() {
 void ConsoleUI::plansMenu() {
     while (true) {
         out_ << plansMenuText;
-        const int choice = readInt(choicePrompt, 0, 4);
+        const int choice = readInt(choicePrompt, 0, 5);
 
         switch (choice) {
             case 0: return;
@@ -768,6 +775,7 @@ void ConsoleUI::plansMenu() {
             case 2: viewPlan(); break;
             case 3: activatePlan(); break;
             case 4: deletePlan(); break;
+            case 5: editPlanExercise(); break;
             default: out_ << unknownCommand << '\n'; break;
         }
     }
@@ -1128,6 +1136,104 @@ void ConsoleUI::viewPlan() {
     }
 
     out_ << formatPlanDetails(*plan);
+}
+
+void ConsoleUI::editPlanExercise() {
+    const std::optional<core::UserProfile> selected = selectedProfile();
+    if (!selected) {
+        return;
+    }
+
+    const int id = readInt(promptPlanId, 1, 1000000);
+    const std::optional<app::PlanInfo> plan = service_.getPlan(id);
+    if (!plan || plan->userId != selected->getId() || plan->days.empty()) {
+        out_ << notFound << '\n';
+        return;
+    }
+
+    out_ << formatPlanDetails(*plan);
+
+    const int dayNumber =
+        readInt(promptDayNumber, 1, static_cast<int>(plan->days.size()));
+    const app::PlanDayInfo& day = plan->days[dayNumber - 1];
+    if (day.exercises.empty()) {
+        out_ << emptyPlanDay << '\n';
+        return;
+    }
+
+    const int exerciseNumber = readInt(
+        promptExerciseNumber, 1, static_cast<int>(day.exercises.size()));
+    const app::PlanExerciseInfo& exercise = day.exercises[exerciseNumber - 1];
+
+    out_ << "Текущие параметры: " << exercise.sets << 'x' << exercise.reps
+         << ", отдых " << exercise.restSec << " с";
+    if (exercise.weightKg) {
+        out_ << ", вес " << formatDouble(*exercise.weightKg) << " кг";
+    } else {
+        out_ << ", вес не задан";
+    }
+    out_ << '\n';
+
+    const std::string setsPrompt =
+        "Подходы [" + std::to_string(exercise.sets) + "]: ";
+    const std::string repsPrompt =
+        "Повторения [" + std::to_string(exercise.reps) + "]: ";
+    const std::string restPrompt =
+        "Отдых, с [" + std::to_string(exercise.restSec) + "]: ";
+
+    const int sets =
+        readOptionalInt(setsPrompt, 1, 20).value_or(exercise.sets);
+    const int reps =
+        readOptionalInt(repsPrompt, 1, 100).value_or(exercise.reps);
+    const int restSec =
+        readOptionalInt(restPrompt, 0, 3600).value_or(exercise.restSec);
+
+    const std::string currentWeight =
+        exercise.weightKg ? formatDouble(*exercise.weightKg) : "не задан";
+    const std::string weightPrompt =
+        "Вес, кг [" + currentWeight +
+        "] (Enter — оставить, - — очистить): ";
+
+    std::optional<double> weightKg = exercise.weightKg;
+    while (true) {
+        const std::string line = readLine(weightPrompt);
+        if (line.empty()) {
+            break;
+        }
+        if (line == "-") {
+            weightKg = std::nullopt;
+            break;
+        }
+
+        try {
+            std::size_t parsed = 0;
+            const double value = std::stod(line, &parsed);
+            if (parsed != line.size() || !std::isfinite(value)) {
+                throw std::invalid_argument("invalid weight");
+            }
+            if (value < 0.0 || value > 1000.0) {
+                out_ << numberOutOfRange << '\n';
+                continue;
+            }
+            weightKg = value;
+            break;
+        } catch (const std::exception&) {
+            out_ << invalidNumber << '\n';
+        }
+    }
+
+    try {
+        if (!service_.updatePlanExercise(id, day.dayIndex, exercise.position,
+                                         sets, reps, restSec, weightKg)) {
+            out_ << notFound << '\n';
+            return;
+        }
+    } catch (const std::invalid_argument&) {
+        printError(std::string(planExerciseUpdateFailed));
+        return;
+    }
+
+    out_ << planExerciseUpdated << '\n';
 }
 
 void ConsoleUI::activatePlan() {
