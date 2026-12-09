@@ -45,6 +45,7 @@ private:
     void generatePlan();
     void showPlans();
     void viewPlan();
+    void editPlanExercise();
     void activatePlan();
     void deletePlan();
 

@@ -5,6 +5,7 @@
 #include "db/Database.h"
 
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -305,6 +306,87 @@ TEST_F(WorkoutServiceTest, SaveLoadAndUpdatePlan) {
     EXPECT_THROW(service->updatePlanExercise(
                      planId, dayIndex, position, 0, 3, 120, 100.0),
                  std::invalid_argument);
+}
+
+TEST_F(WorkoutServiceTest, UpdatePlanExerciseRejectsInvalidInputAndCanClearWeight) {
+    const int64_t userId = service->saveProfile(
+        makeProfile("Ivan", core::TrainingGoal::Strength,
+                    core::TrainingFrequency::Days3));
+    const auto profile = service->getProfile(userId);
+    ASSERT_TRUE(profile.has_value());
+
+    const core::WorkoutPlan plan = service->generatePlan(*profile);
+    ASSERT_FALSE(plan.isEmpty());
+    const int64_t planId = service->saveGeneratedPlan(
+        *profile, plan, "Editable Plan", true);
+    ASSERT_GT(planId, 0);
+
+    const auto info = service->getPlan(planId);
+    ASSERT_TRUE(info.has_value());
+    const auto [dayIndex, position] = firstExercise(*info);
+
+    EXPECT_FALSE(service->updatePlanExercise(
+        999999, dayIndex, position, 5, 3, 120, 100.0));
+    EXPECT_FALSE(service->updatePlanExercise(
+        planId, 99, position, 5, 3, 120, 100.0));
+    EXPECT_FALSE(service->updatePlanExercise(
+        planId, dayIndex, 99, 5, 3, 120, 100.0));
+
+    EXPECT_THROW(service->updatePlanExercise(
+                     planId, dayIndex, position, 0, 3, 120, 100.0),
+                 std::invalid_argument);
+    EXPECT_THROW(service->updatePlanExercise(
+                     planId, dayIndex, position, 21, 3, 120, 100.0),
+                 std::invalid_argument);
+    EXPECT_THROW(service->updatePlanExercise(
+                     planId, dayIndex, position, 5, 0, 120, 100.0),
+                 std::invalid_argument);
+    EXPECT_THROW(service->updatePlanExercise(
+                     planId, dayIndex, position, 5, 101, 120, 100.0),
+                 std::invalid_argument);
+    EXPECT_THROW(service->updatePlanExercise(
+                     planId, dayIndex, position, 5, 3, -1, 100.0),
+                 std::invalid_argument);
+    EXPECT_THROW(service->updatePlanExercise(
+                     planId, dayIndex, position, 5, 3, 3601, 100.0),
+                 std::invalid_argument);
+    EXPECT_THROW(service->updatePlanExercise(
+                     planId, dayIndex, position, 5, 3, 120, -0.1),
+                 std::invalid_argument);
+    EXPECT_THROW(service->updatePlanExercise(
+                     planId, dayIndex, position, 5, 3, 120,
+                     std::numeric_limits<double>::quiet_NaN()),
+                 std::invalid_argument);
+    EXPECT_THROW(service->updatePlanExercise(
+                     planId, dayIndex, position, 5, 3, 120,
+                     std::numeric_limits<double>::infinity()),
+                 std::invalid_argument);
+
+    ASSERT_TRUE(service->updatePlanExercise(
+        planId, dayIndex, position, 5, 3, 120, 100.0));
+    ASSERT_TRUE(service->updatePlanExercise(
+        planId, dayIndex, position, 5, 3, 120, std::nullopt));
+
+    const auto updated = service->getPlan(planId);
+    ASSERT_TRUE(updated.has_value());
+    EXPECT_TRUE(updated->isActive);
+
+    bool found = false;
+    for (const PlanDayInfo& day : updated->days) {
+        if (day.dayIndex != dayIndex) {
+            continue;
+        }
+        for (const PlanExerciseInfo& exercise : day.exercises) {
+            if (exercise.position == position) {
+                found = true;
+                EXPECT_EQ(exercise.sets, 5);
+                EXPECT_EQ(exercise.reps, 3);
+                EXPECT_EQ(exercise.restSec, 120);
+                EXPECT_FALSE(exercise.weightKg.has_value());
+            }
+        }
+    }
+    EXPECT_TRUE(found);
 }
 
 TEST_F(WorkoutServiceTest, ActivateAndDeletePlan) {

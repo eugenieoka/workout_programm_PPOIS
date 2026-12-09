@@ -81,15 +81,24 @@ names, and warns when any day is empty. The user can save the plan with a name
 and optionally make it active.
 
 When a non-default focus is chosen, the UI saves a note in the existing plan
-`notes` column, for example `Специализация: грудь`. Existing plans are still
-not editable from this MVP.
+`notes` column, for example `Специализация: грудь`. Saved plans can be edited
+one exercise at a time from the plans menu.
 
 ### My plans
 
-List, view, activate, and delete saved plans. Existing plans are intentionally
-not editable in this MVP because the database fixes for targeted plan editing
-(A3/A7) are deferred. The service still exposes `updatePlanExercise` for a
-future UI.
+List, view, activate, delete, and edit saved plans.
+
+Plan editing changes one exercise at a time:
+
+1. Select the plan.
+2. Select a day by its displayed number.
+3. Select an exercise by its displayed number.
+4. Press Enter to keep the current sets, reps, rest, or weight.
+5. For weight, enter `-` to clear it.
+6. Confirm the updated exercise parameters.
+
+The UI validates ranges before calling `WorkoutService::updatePlanExercise` and
+keeps the existing database layer unchanged.
 
 ## Error handling
 
@@ -106,6 +115,8 @@ future UI.
 `data/schema.sql` and `data/seed.sql`. It covers menu exit, EOF, invalid input,
 profile creation and editing, one-rep max management, the exercise catalog,
 plan generation/saving, specialization notes, and saved-plan operations.
+Exercise editing is covered by service tests; there is no dedicated UI test for
+that flow.
 
 See [plan-generation.md](plan-generation.md) for selection priority, split
 rules, and specialization behavior.
