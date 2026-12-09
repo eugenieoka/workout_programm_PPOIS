@@ -42,7 +42,8 @@ infra::PlanRecord PlanMapper::fromGeneratedPlan(const core::WorkoutPlan& plan,
                                                  const std::string& name,
                                                  core::TrainingGoal goal,
                                                  int daysPerWeek,
-                                                 bool isActive) {
+                                                 bool isActive,
+                                                 const std::string& notes) {
     if (userId <= 0) {
         throw std::invalid_argument("PlanMapper: user id must be positive");
     }
@@ -67,6 +68,7 @@ infra::PlanRecord PlanMapper::fromGeneratedPlan(const core::WorkoutPlan& plan,
     record.goal = goal;
     record.daysPerWeek = daysPerWeek;
     record.isActive = isActive;
+    record.notes = notes;
     record.days.reserve(days.size());
 
     for (std::size_t dayIndex = 0; dayIndex < days.size(); ++dayIndex) {

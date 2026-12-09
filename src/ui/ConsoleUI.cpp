@@ -18,6 +18,7 @@
 #include "app/ExerciseFilter.h"
 #include "app/PlanInfo.h"
 #include "core/Exercise.h"
+#include "core/Specialization.h"
 #include "core/User.h"
 #include "core/WorkoutPlan.h"
 
@@ -126,6 +127,10 @@ constexpr std::string_view promptPlanId = "ID плана: ";
 constexpr std::string_view promptExerciseId = "ID упражнения: ";
 constexpr std::string_view promptPlanName = "Название плана: ";
 constexpr std::string_view promptOneRepMaxKg = "1ПМ, кг: ";
+constexpr std::string_view promptSpecialization =
+    "Специализация (0 — без, 1 — грудь, 2 — спина, 3 — ноги, "
+    "4 — плечи, 5 — руки, 6 — пресс): ";
+constexpr std::string_view specializationLabel = "Специализация: ";
 constexpr std::string_view savePlanPrompt = "Сохранить план? (д/н): ";
 constexpr std::string_view makeActivePrompt = "Сделать план активным? (д/н): ";
 constexpr std::string_view confirmDeleteProfile = "Удалить профиль? (д/н): ";
@@ -515,6 +520,27 @@ constexpr std::uint16_t kAllEquipmentMask = 0x07FFu;
         }
     }
     return out.str();
+}
+
+[[nodiscard]] std::string formatSpecializationFocus(
+    core::SpecializationFocus focus) {
+    switch (focus) {
+        case core::SpecializationFocus::None:
+            return "без специализации";
+        case core::SpecializationFocus::Chest:
+            return "грудь";
+        case core::SpecializationFocus::Back:
+            return "спина";
+        case core::SpecializationFocus::Legs:
+            return "ноги";
+        case core::SpecializationFocus::Shoulders:
+            return "плечи";
+        case core::SpecializationFocus::Arms:
+            return "руки";
+        case core::SpecializationFocus::Core:
+            return "пресс";
+    }
+    return "неизвестно";
 }
 
 [[nodiscard]] std::string formatGeneratedPlan(
@@ -1031,18 +1057,25 @@ void ConsoleUI::showExerciseDetails() {
     out_ << formatExerciseDetails(*exercise);
 }
 
+core::SpecializationFocus ConsoleUI::askSpecializationFocus() {
+    const int value = readInt(promptSpecialization, 0, 6);
+    return static_cast<core::SpecializationFocus>(value);
+}
+
 void ConsoleUI::generatePlan() {
     const std::optional<core::UserProfile> selected = selectedProfile();
     if (!selected) {
         return;
     }
 
-    const core::WorkoutPlan plan = service_.generatePlan(*selected);
+    const core::SpecializationFocus focus = askSpecializationFocus();
+    const core::WorkoutPlan plan = service_.generatePlan(*selected, focus);
     if (plan.isEmpty()) {
         out_ << emptyPlanGenerated << '\n';
         return;
     }
 
+    out_ << specializationLabel << formatSpecializationFocus(focus) << '\n';
     out_ << formatGeneratedPlan(plan, exerciseNames());
     if (hasEmptyDay(plan)) {
         out_ << emptyDaysWarning << '\n';
@@ -1054,7 +1087,13 @@ void ConsoleUI::generatePlan() {
 
     const std::string name = readNonEmptyLine(promptPlanName);
     const bool active = readYesNo(makeActivePrompt);
-    const int64_t planId = service_.saveGeneratedPlan(*selected, plan, name, active);
+    std::string notes;
+    if (focus != core::SpecializationFocus::None) {
+        notes = std::string(specializationLabel) +
+                formatSpecializationFocus(focus);
+    }
+    const int64_t planId =
+        service_.saveGeneratedPlan(*selected, plan, name, active, notes);
     out_ << planSaved << planId << '\n';
 }
 

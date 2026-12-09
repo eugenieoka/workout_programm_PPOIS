@@ -99,6 +99,10 @@ struct ExerciseData {
     uint8_t difficulty = 3;
     double met = 0.0;
     int estimatedSetDurationSec = 60;
+    // Optional persisted catalog priority. When absent, Exercise computes a
+    // deterministic heuristic priority so the current database schema is not
+    // required to support plan selection.
+    std::optional<uint8_t> selectionPriority;
     std::string instructions;
     std::string videoUrl;
     bool isPowerliftingLift = false;
@@ -140,7 +144,8 @@ public:
         bool deepKneeFlexion = false,
         bool isUnilateral = false,
         std::optional<ExerciseId> regressionId = std::nullopt,
-        std::optional<ExerciseId> progressionId = std::nullopt
+        std::optional<ExerciseId> progressionId = std::nullopt,
+        std::optional<uint8_t> selectionPriority = std::nullopt
     );
 
     static Exercise createFromDb(const ExerciseData& data);
@@ -160,6 +165,22 @@ public:
     [[nodiscard]] uint8_t                         getDifficulty() const noexcept { return difficulty_; }
     [[nodiscard]] double                          getMET() const noexcept { return met_; }
     [[nodiscard]] int                             getEstimatedSetDurationSec() const noexcept { return estimatedSetDurationSec_; }
+
+    /**
+     * @return The persisted catalog priority when the database provides one.
+     */
+    [[nodiscard]] std::optional<uint8_t> getStoredSelectionPriority() const noexcept {
+        return selectionPriority_;
+    }
+
+    /**
+     * @brief Effective selection priority used by PlanGenerator.
+     *
+     * Stored database values are preferred. Otherwise a deterministic
+     * heuristic is computed from purpose, structure, difficulty, and
+     * powerlifting status.
+     */
+    [[nodiscard]] uint8_t getSelectionPriority() const noexcept;
     [[nodiscard]] const std::string&              getInstructions() const noexcept { return instructions_; }
     [[nodiscard]] const std::string&              getVideoUrl() const noexcept { return videoUrl_; }
     [[nodiscard]] bool                            isPowerliftingLift() const noexcept { return isPowerliftingLift_; }
@@ -204,6 +225,7 @@ private:
     uint8_t difficulty_ = 3;
     double met_ = 0.0;
     int estimatedSetDurationSec_ = 60;
+    std::optional<uint8_t> selectionPriority_;
     std::string instructions_;
     std::string videoUrl_;
     bool isPowerliftingLift_ = false;

@@ -144,9 +144,37 @@ struct Prescription {
     return exercise.isCompatibleWith(constraints);
 }
 
+[[nodiscard]] bool canRepeatAcrossWeek(const Exercise& exercise,
+                                      const std::set<ExerciseId>& weekUsed,
+                                      bool allowWeekUsed) noexcept {
+    if (allowWeekUsed || weekUsed.count(exercise.getId()) == 0) {
+        return true;
+    }
+
+    // Main compound lifts are allowed to repeat across full-body days so the
+    // generator does not replace them with bodyweight fallbacks too early.
+    return exercise.getPurposeType() == PurposeType::Main &&
+           exercise.getStructure() == ExerciseStructure::Compound;
+}
+
+[[nodiscard]] bool hasDistinctPattern(
+    const Exercise& exercise,
+    const std::set<MovementPattern>& dayPatterns,
+    bool allowDuplicatePattern) noexcept {
+    if (allowDuplicatePattern ||
+        exercise.getMovementPattern() == MovementPattern::Other) {
+        return true;
+    }
+    return dayPatterns.count(exercise.getMovementPattern()) == 0;
+}
+
 [[nodiscard]] bool isBetter(const Exercise& lhs,
                             const Exercise& rhs,
                             const UserConstraints& constraints) noexcept {
+    if (lhs.getSelectionPriority() != rhs.getSelectionPriority()) {
+        return lhs.getSelectionPriority() > rhs.getSelectionPriority();
+    }
+
     if (lhs.getStructure() != rhs.getStructure()) {
         return lhs.getStructure() < rhs.getStructure();
     }
@@ -202,27 +230,51 @@ struct Prescription {
     int maxSessionSeconds,
     TrainingGoal goal,
     const UserConstraints& constraints,
-    std::set<ExerciseId>& weekUsed) {
+    std::set<ExerciseId>& weekUsed,
+    SpecializationFocus focus) {
     std::vector<const Exercise*> selected;
     std::set<ExerciseId> dayUsed;
+    std::set<MovementPattern> dayPatterns;
     int elapsedSeconds = 0;
+
+    const std::optional<MajorMuscleGroup> focusGroup = toMajorGroup(focus);
+    const bool focusIsTarget =
+        focusGroup &&
+        std::find(targets.begin(), targets.end(), *focusGroup) != targets.end();
+
+    std::vector<MajorMuscleGroup> orderedTargets = targets;
+    if (focusIsTarget) {
+        const auto focusIt =
+            std::find(orderedTargets.begin(), orderedTargets.end(), *focusGroup);
+        if (focusIt != orderedTargets.end()) {
+            orderedTargets.erase(focusIt);
+            orderedTargets.insert(orderedTargets.begin(), *focusGroup);
+        }
+    }
 
     const auto add = [&](const Exercise* exercise) {
         const Prescription prescription = prescriptionFor(goal, exercise->getStructure());
         selected.push_back(exercise);
         dayUsed.insert(exercise->getId());
+        dayPatterns.insert(exercise->getMovementPattern());
         weekUsed.insert(exercise->getId());
         elapsedSeconds += estimatedExerciseSeconds(*exercise, prescription);
     };
 
     const auto pick = [&](MajorMuscleGroup target,
-                          bool allowWeekUsed) -> const Exercise* {
+                          bool allowWeekUsed,
+                          bool allowDuplicatePattern) -> const Exercise* {
         for (const Exercise* exercise : pool) {
             if (dayUsed.count(exercise->getId()) != 0) {
                 continue;
             }
 
-            if (!allowWeekUsed && weekUsed.count(exercise->getId()) != 0) {
+            if (!canRepeatAcrossWeek(*exercise, weekUsed, allowWeekUsed)) {
+                continue;
+            }
+
+            if (!hasDistinctPattern(*exercise, dayPatterns,
+                                    allowDuplicatePattern)) {
                 continue;
             }
 
@@ -248,7 +300,11 @@ struct Prescription {
                 continue;
             }
 
-            if (!allowWeekUsed && weekUsed.count(exercise->getId()) != 0) {
+            if (!canRepeatAcrossWeek(*exercise, weekUsed, allowWeekUsed)) {
+                continue;
+            }
+
+            if (!hasDistinctPattern(*exercise, dayPatterns, false)) {
                 continue;
             }
 
@@ -270,12 +326,12 @@ struct Prescription {
         return nullptr;
     };
 
-    for (const MajorMuscleGroup target : targets) {
+    for (const MajorMuscleGroup target : orderedTargets) {
         if (selected.size() >= kMaxExercisesPerDay) {
             break;
         }
 
-        if (const Exercise* exercise = pick(target, false)) {
+        if (const Exercise* exercise = pick(target, false, false)) {
             add(exercise);
         }
     }
@@ -292,8 +348,31 @@ struct Prescription {
         add(exercise);
     }
 
+    // A specialization day receives one extra focus exercise when the session
+    // limit allows it. The extra pick may repeat a movement pattern that is
+    // already present in the normal day.
+    if (focusIsTarget && selected.size() < kMaxExercisesPerDay) {
+        if (const Exercise* exercise =
+                pick(*focusGroup, /*allowWeekUsed=*/true,
+                     /*allowDuplicatePattern=*/true)) {
+            add(exercise);
+        }
+    }
+
     std::stable_sort(selected.begin(), selected.end(),
-                     [&constraints](const Exercise* lhs, const Exercise* rhs) {
+                     [&constraints, &focusGroup, focusIsTarget](
+                         const Exercise* lhs, const Exercise* rhs) {
+                         if (focusIsTarget && focusGroup) {
+                             const bool lhsFocus =
+                                 toMajorGroup(lhs->getPrimaryMuscle()) ==
+                                 *focusGroup;
+                             const bool rhsFocus =
+                                 toMajorGroup(rhs->getPrimaryMuscle()) ==
+                                 *focusGroup;
+                             if (lhsFocus != rhsFocus) {
+                                 return lhsFocus;
+                             }
+                         }
                          return isBetter(*lhs, *rhs, constraints);
                      });
 
@@ -310,7 +389,8 @@ struct Prescription {
 } // namespace
 
 WorkoutPlan PlanGenerator::generate(const UserProfile& user,
-                                    const std::vector<Exercise>& catalog) {
+                                    const std::vector<Exercise>& catalog,
+                                    SpecializationFocus focus) {
     const UserConstraints& constraints = user.getConstraints();
     const std::vector<const Exercise*> pool = buildPool(catalog, constraints);
 
@@ -335,7 +415,7 @@ WorkoutPlan PlanGenerator::generate(const UserProfile& user,
         day.name = split[index].name;
         day.exercises = buildDay(pool, targetsFor(split[index].type),
                                  maxSessionSeconds, user.getGoal(), constraints,
-                                 weekUsed);
+                                 weekUsed, focus);
 
         hasAnyExercise = hasAnyExercise || !day.exercises.empty();
         days.push_back(std::move(day));

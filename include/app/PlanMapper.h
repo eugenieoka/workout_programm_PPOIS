@@ -30,7 +30,8 @@ public:
         const std::string& name,
         core::TrainingGoal goal,
         int daysPerWeek,
-        bool isActive);
+        bool isActive,
+        const std::string& notes = {});
 
     /**
      * @brief Build a presentation model with exercise names already resolved.

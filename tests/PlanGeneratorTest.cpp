@@ -40,7 +40,8 @@ Exercise makeExercise(ExerciseId id,
                       bool unilateral = false,
                       int setDurationSec = 60,
                       Equipment requiredEquipment = Equipment::None,
-                      bool axialLoading = false) {
+                      bool axialLoading = false,
+                      std::optional<uint8_t> selectionPriority = std::nullopt) {
     const PurposeType purpose = structure == ExerciseStructure::Compound
                                     ? PurposeType::Main
                                     : PurposeType::Accessory;
@@ -65,7 +66,10 @@ Exercise makeExercise(ExerciseId id,
                                      false,
                                      false,
                                      false,
-                                     unilateral);
+                                     unilateral,
+                                      std::nullopt,
+                                      std::nullopt,
+                                      selectionPriority);
     EXPECT_TRUE(exercise.has_value());
     return *exercise;
 }
@@ -347,7 +351,7 @@ TEST(PlanGenerator, PrefersUnilateralExercises) {
                      MovementPattern::Push_Horizontal,
                      ExerciseStructure::Compound),
         makeExercise(2, "Unilateral Press", MuscleGroup::Chest_Upper,
-                     MovementPattern::Push_Horizontal,
+                     MovementPattern::Push_Vertical,
                      ExerciseStructure::Compound, true)
     };
 
@@ -385,6 +389,153 @@ TEST(PlanGenerator, IgnoresNonPositiveExerciseIds) {
             EXPECT_EQ(exercise.exerciseId, 1);
         }
     }
+}
+
+TEST(PlanGenerator, StoredSelectionPriorityOverridesHeuristic) {
+    const UserProfile user =
+        makeUser(TrainingGoal::Hypertrophy, TrainingFrequency::Days2);
+
+    const std::vector<Exercise> catalog{
+        makeExercise(1, "Lower Priority Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Horizontal,
+                     ExerciseStructure::Compound, false, 60,
+                     Equipment::None, false, 10),
+        makeExercise(2, "Higher Priority Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Vertical,
+                     ExerciseStructure::Compound, false, 60,
+                     Equipment::None, false, 90)
+    };
+
+    const WorkoutPlan plan = PlanGenerator::generate(user, catalog);
+
+    ASSERT_EQ(plan.getDayCount(), 2u);
+    for (const PlanDay& day : plan.getDays()) {
+        ASSERT_EQ(day.exercises.size(), 2u);
+        EXPECT_EQ(day.exercises[0].exerciseId, 2);
+        EXPECT_EQ(day.exercises[1].exerciseId, 1);
+    }
+}
+
+TEST(PlanGenerator, AllowsMainCompoundLiftAcrossDays) {
+    const UserProfile user =
+        makeUser(TrainingGoal::Hypertrophy, TrainingFrequency::Days2);
+
+    const std::vector<Exercise> catalog{
+        makeExercise(1, "Bench Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Horizontal,
+                     ExerciseStructure::Compound),
+        makeExercise(2, "Chest Fly", MuscleGroup::Chest_Upper,
+                     MovementPattern::Other,
+                     ExerciseStructure::Isolation)
+    };
+
+    const WorkoutPlan plan = PlanGenerator::generate(user, catalog);
+
+    ASSERT_EQ(plan.getDayCount(), 2u);
+    for (const PlanDay& day : plan.getDays()) {
+        ASSERT_FALSE(day.exercises.empty());
+        EXPECT_EQ(day.exercises.front().exerciseId, 1);
+    }
+}
+
+TEST(PlanGenerator, SpecializationAddsFocusExerciseOnFocusDay) {
+    const UserProfile user =
+        makeUser(TrainingGoal::Hypertrophy, TrainingFrequency::Days5);
+
+    const std::vector<Exercise> catalog{
+        makeExercise(1, "Bench Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Horizontal,
+                     ExerciseStructure::Compound),
+        makeExercise(2, "Chest Fly", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Horizontal,
+                     ExerciseStructure::Isolation),
+        makeExercise(3, "Lateral Raise", MuscleGroup::Shoulders_Side,
+                     MovementPattern::Other,
+                     ExerciseStructure::Isolation),
+        makeExercise(4, "Curl", MuscleGroup::Arms_Biceps,
+                     MovementPattern::Other,
+                     ExerciseStructure::Isolation),
+        makeExercise(5, "Row", MuscleGroup::Back_Lats,
+                     MovementPattern::Pull_Horizontal,
+                     ExerciseStructure::Compound),
+        makeExercise(6, "Squat", MuscleGroup::Legs_Quads,
+                     MovementPattern::Squat,
+                     ExerciseStructure::Compound)
+    };
+
+    const WorkoutPlan withoutFocus =
+        PlanGenerator::generate(user, catalog);
+    const WorkoutPlan withFocus =
+        PlanGenerator::generate(user, catalog, SpecializationFocus::Chest);
+
+    ASSERT_EQ(withoutFocus.getDayCount(), 5u);
+    ASSERT_EQ(withFocus.getDayCount(), 5u);
+
+    const PlanDay& normalPush = withoutFocus.getDays()[0];
+    const PlanDay& focusedPush = withFocus.getDays()[0];
+    ASSERT_EQ(normalPush.exercises.size(), 3u);
+    ASSERT_EQ(focusedPush.exercises.size(), 4u);
+    EXPECT_EQ(std::count_if(focusedPush.exercises.begin(),
+                            focusedPush.exercises.end(),
+                            [](const PlannedExercise& planned) {
+                                return planned.exerciseId == 2;
+                            }),
+              1);
+}
+
+TEST(PlanGenerator, SpecializationOutsideTargetDoesNotChangePushDay) {
+    const UserProfile user =
+        makeUser(TrainingGoal::Hypertrophy, TrainingFrequency::Days5);
+
+    const std::vector<Exercise> catalog{
+        makeExercise(1, "Bench Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Horizontal,
+                     ExerciseStructure::Compound),
+        makeExercise(2, "Plank", MuscleGroup::Core_Abs,
+                     MovementPattern::Other,
+                     ExerciseStructure::Isolation),
+        makeExercise(3, "Lateral Raise", MuscleGroup::Shoulders_Side,
+                     MovementPattern::Other,
+                     ExerciseStructure::Isolation),
+        makeExercise(4, "Curl", MuscleGroup::Arms_Biceps,
+                     MovementPattern::Other,
+                     ExerciseStructure::Isolation)
+    };
+
+    const WorkoutPlan withoutFocus =
+        PlanGenerator::generate(user, catalog);
+    const WorkoutPlan withCoreFocus =
+        PlanGenerator::generate(user, catalog, SpecializationFocus::Core);
+
+    ASSERT_EQ(withoutFocus.getDayCount(), 5u);
+    ASSERT_EQ(withCoreFocus.getDayCount(), 5u);
+
+    const PlanDay& normalPush = withoutFocus.getDays()[0];
+    const PlanDay& focusedPush = withCoreFocus.getDays()[0];
+    EXPECT_EQ(focusedPush.exercises.size(), normalPush.exercises.size());
+    EXPECT_EQ(std::count_if(focusedPush.exercises.begin(),
+                            focusedPush.exercises.end(),
+                            [](const PlannedExercise& planned) {
+                                return planned.exerciseId == 2;
+                            }),
+              0);
+}
+
+TEST(SpecializationFocus, MapsToMajorMuscleGroups) {
+    EXPECT_EQ(toMajorGroup(SpecializationFocus::None), std::nullopt);
+    EXPECT_EQ(toMajorGroup(SpecializationFocus::Chest),
+              MajorMuscleGroup::Chest);
+    EXPECT_EQ(toMajorGroup(SpecializationFocus::Back),
+              MajorMuscleGroup::Back);
+    EXPECT_EQ(toMajorGroup(SpecializationFocus::Legs),
+              MajorMuscleGroup::Legs);
+    EXPECT_EQ(toMajorGroup(SpecializationFocus::Shoulders),
+              MajorMuscleGroup::Shoulders);
+    EXPECT_EQ(toMajorGroup(SpecializationFocus::Arms),
+              MajorMuscleGroup::Arms);
+    EXPECT_EQ(toMajorGroup(SpecializationFocus::Core),
+              MajorMuscleGroup::Core);
+    EXPECT_STREQ(toString(SpecializationFocus::Chest), "Chest");
 }
 
 TEST(PlanGenerator, IsDeterministic) {

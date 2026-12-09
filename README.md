@@ -26,6 +26,8 @@ ctest --test-dir build --output-on-failure
 ```
 
 The console UI is Russian-language and uses the UI-agnostic `WorkoutService`.
-See [docs/ui.md](docs/ui.md) for the menu map, architecture, and test coverage.
+See [docs/ui.md](docs/ui.md) for the menu map, architecture, and test coverage,
+and [docs/plan-generation.md](docs/plan-generation.md) for plan selection
+priority and specialization behavior.
 The default database is `~/.workout/workout.db`; `--db`, `--data-dir`,
 `WORKOUT_DB`, and `WORKOUT_DATA_DIR` are supported.
