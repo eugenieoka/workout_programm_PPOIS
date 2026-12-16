@@ -133,6 +133,68 @@ TEST_F(WorkoutServiceTest, OneRepMaxErrorsUseServiceCodes) {
     }
 }
 
+TEST_F(WorkoutServiceTest, OneRepMaxRejectsInvalidValuesAndTargets) {
+    const int64_t id = service->saveProfile(
+        makeProfile("Ivan", core::TrainingGoal::Strength,
+                    core::TrainingFrequency::Days3));
+
+    EXPECT_THROW(service->setOneRepMax(id, 1, 0.0), std::invalid_argument);
+    EXPECT_THROW(service->setOneRepMax(id, 1, -5.0), std::invalid_argument);
+    EXPECT_THROW(service->setOneRepMax(
+                     id, 1, std::numeric_limits<double>::quiet_NaN()),
+                 std::invalid_argument);
+    EXPECT_THROW(service->setOneRepMax(
+                     id, 1, std::numeric_limits<double>::infinity()),
+                 std::invalid_argument);
+    EXPECT_THROW(service->setOneRepMax(id, 0, 50.0), std::invalid_argument);
+    EXPECT_THROW(service->removeOneRepMax(id, 0), std::invalid_argument);
+
+    try {
+        service->setOneRepMax(9999, 1, 50.0);
+        FAIL() << "expected ServiceError";
+    } catch (const ServiceError& error) {
+        EXPECT_EQ(error.code(), "PROFILE_NOT_FOUND");
+    }
+
+    try {
+        service->removeOneRepMax(9999, 1);
+        FAIL() << "expected ServiceError";
+    } catch (const ServiceError& error) {
+        EXPECT_EQ(error.code(), "PROFILE_NOT_FOUND");
+    }
+
+    try {
+        service->removeOneRepMax(id, 9999);
+        FAIL() << "expected ServiceError";
+    } catch (const ServiceError& error) {
+        EXPECT_EQ(error.code(), "EXERCISE_NOT_FOUND");
+    }
+
+    EXPECT_TRUE(service->getOneRepMaxes(id).empty());
+}
+
+TEST_F(WorkoutServiceTest, OneRepMaxRemoveIsNoOpWhenUnsetAndPreservesOtherValues) {
+    const int64_t id = service->saveProfile(
+        makeProfile("Ivan", core::TrainingGoal::Strength,
+                    core::TrainingFrequency::Days3));
+
+    service->setOneRepMax(id, 1, 100.0);
+    service->setOneRepMax(id, 2, 120.0);
+
+    service->removeOneRepMax(id, 3);
+    auto oneRepMaxes = service->getOneRepMaxes(id);
+    ASSERT_EQ(oneRepMaxes.size(), 2u);
+    EXPECT_DOUBLE_EQ(oneRepMaxes.at(1), 100.0);
+    EXPECT_DOUBLE_EQ(oneRepMaxes.at(2), 120.0);
+    EXPECT_EQ(oneRepMaxes.count(3), 0u);
+
+    service->removeOneRepMax(id, 2);
+    oneRepMaxes = service->getOneRepMaxes(id);
+    ASSERT_EQ(oneRepMaxes.size(), 1u);
+    EXPECT_DOUBLE_EQ(oneRepMaxes.at(1), 100.0);
+    EXPECT_EQ(oneRepMaxes.count(2), 0u);
+}
+
 TEST_F(WorkoutServiceTest, ExerciseCatalogFilters) {
     EXPECT_EQ(service->listExercises().size(), 27u);
 
