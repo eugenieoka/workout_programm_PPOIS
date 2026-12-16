@@ -1,7 +1,10 @@
 #include "core/PlanGenerator.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
+#include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -12,6 +15,8 @@ namespace {
 
 constexpr int kDefaultMaxSessionMinutes = 90;
 constexpr std::size_t kMaxExercisesPerDay = 6;
+constexpr double kWeightRoundingStepKg = 2.5;
+constexpr double kEpleyRepsDivisor = 30.0;
 
 enum class DayType {
     FullBody,
@@ -32,6 +37,22 @@ struct Prescription {
     int reps;
     int restSec;
 };
+
+[[nodiscard]] std::optional<double> calculateWorkingWeightKg(double oneRepMaxKg,
+                                                             int reps) noexcept {
+    if (!std::isfinite(oneRepMaxKg) || oneRepMaxKg <= 0.0 || reps <= 0) {
+        return std::nullopt;
+    }
+
+    const double rawWeightKg =
+        oneRepMaxKg / (1.0 + static_cast<double>(reps) / kEpleyRepsDivisor);
+    const double roundedWeightKg =
+        std::round(rawWeightKg / kWeightRoundingStepKg) * kWeightRoundingStepKg;
+    if (!std::isfinite(roundedWeightKg) || roundedWeightKg <= 0.0) {
+        return std::nullopt;
+    }
+    return roundedWeightKg;
+}
 
 [[nodiscard]] Prescription prescriptionFor(TrainingGoal goal,
                                            ExerciseStructure structure) noexcept {
@@ -231,7 +252,8 @@ struct Prescription {
     TrainingGoal goal,
     const UserConstraints& constraints,
     std::set<ExerciseId>& weekUsed,
-    SpecializationFocus focus) {
+    SpecializationFocus focus,
+    const std::map<ExerciseId, double>& estimated1RM) {
     std::vector<const Exercise*> selected;
     std::set<ExerciseId> dayUsed;
     std::set<MovementPattern> dayPatterns;
@@ -380,8 +402,13 @@ struct Prescription {
     result.reserve(selected.size());
     for (const Exercise* exercise : selected) {
         const Prescription prescription = prescriptionFor(goal, exercise->getStructure());
+        const auto maxIt = estimated1RM.find(exercise->getId());
+        std::optional<double> weightKg;
+        if (maxIt != estimated1RM.end()) {
+            weightKg = calculateWorkingWeightKg(maxIt->second, prescription.reps);
+        }
         result.push_back({exercise->getId(), prescription.sets,
-                          prescription.reps, prescription.restSec});
+                          prescription.reps, prescription.restSec, weightKg});
     }
     return result;
 }
@@ -415,7 +442,7 @@ WorkoutPlan PlanGenerator::generate(const UserProfile& user,
         day.name = split[index].name;
         day.exercises = buildDay(pool, targetsFor(split[index].type),
                                  maxSessionSeconds, user.getGoal(), constraints,
-                                 weekUsed, focus);
+                                 weekUsed, focus, user.getEstimated1RM());
 
         hasAnyExercise = hasAnyExercise || !day.exercises.empty();
         days.push_back(std::move(day));

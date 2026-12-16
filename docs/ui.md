@@ -93,6 +93,14 @@ exercise and day names, and warns when any day is empty. The user can save the
 plan with a name and optionally make it active. Saved plan views keep using
 the localized names while the database retains the canonical English names.
 
+For exercises with a stored 1RM, the generated preview displays approximate
+working weights as `вес ≈ 85 кг`. When any weight is present, the preview adds
+`Вес рассчитан по 1ПМ и является примерным ориентиром. Придерживаться его не обязательно.`
+Saved plans with any weight show
+`Примечание: вес указан примерно. Придерживаться его не обязательно.`
+These labels make clear that calculated weights are approximate and following
+them is optional.
+
 When a non-default focus is chosen, the UI saves a note in the existing plan
 `notes` column, for example `Специализация: грудь`. Saved plans can be edited
 one exercise at a time from the plans menu.
@@ -109,6 +117,9 @@ Plan editing changes one exercise at a time:
 4. Press Enter to keep the current sets, reps, rest, or weight.
 5. For weight, enter `-` to clear it.
 6. Confirm the updated exercise parameters.
+
+Existing weights are shown with `≈` as approximate guidance; manual changes
+and clearing remain allowed.
 
 The UI validates ranges before calling `WorkoutService::updatePlanExercise` and
 keeps the existing database layer unchanged.

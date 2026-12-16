@@ -155,6 +155,11 @@ constexpr std::string_view emptyPlanGenerated =
     "Не удалось подобрать упражнения для плана.";
 constexpr std::string_view emptyDaysWarning =
     "Внимание: некоторые дни получились пустыми.";
+constexpr std::string_view approximateWeightPreviewNote =
+    "Вес рассчитан по 1ПМ и является примерным ориентиром. "
+    "Придерживаться его не обязательно.\n";
+constexpr std::string_view approximateWeightPlanNote =
+    "  Примечание: вес указан примерно. Придерживаться его не обязательно.\n";
 constexpr std::string_view profileInvalid =
     "Не удалось создать профиль. Проверьте введённые данные.";
 constexpr std::string_view profileCreated = "Профиль создан. Номер: ";
@@ -653,6 +658,28 @@ constexpr std::array<DayLocalization, 6> kDayLocalizations{{
     return out.str();
 }
 
+[[nodiscard]] bool hasWorkingWeight(const core::WorkoutPlan& plan) {
+    for (const core::PlanDay& day : plan.getDays()) {
+        for (const core::PlannedExercise& exercise : day.exercises) {
+            if (exercise.weightKg) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+[[nodiscard]] bool hasWorkingWeight(const app::PlanInfo& plan) {
+    for (const app::PlanDayInfo& day : plan.days) {
+        for (const app::PlanExerciseInfo& exercise : day.exercises) {
+            if (exercise.weightKg) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 [[nodiscard]] std::string formatPlanExercise(const app::PlanExerciseInfo& exercise,
                                             std::size_t position) {
     std::ostringstream out;
@@ -662,7 +689,7 @@ constexpr std::array<DayLocalization, 6> kDayLocalizations{{
         << ", отдых " << exercise.restSec << " с";
 
     if (exercise.weightKg) {
-        out << ", вес " << formatDouble(*exercise.weightKg) << " кг";
+        out << ", вес ≈ " << formatDouble(*exercise.weightKg) << " кг";
     }
     if (!exercise.notes.empty()) {
         out << ", заметки: " << exercise.notes;
@@ -683,6 +710,9 @@ constexpr std::array<DayLocalization, 6> kDayLocalizations{{
     out << "  " << (position + 1) << ". " << name
         << " — " << exercise.sets << "×" << exercise.reps
         << ", отдых " << exercise.restSec << " с";
+    if (exercise.weightKg) {
+        out << ", вес ≈ " << formatDouble(*exercise.weightKg) << " кг";
+    }
     return out.str();
 }
 
@@ -703,6 +733,9 @@ constexpr std::array<DayLocalization, 6> kDayLocalizations{{
     out << "  Статус: " << (plan.isActive ? "активен" : "неактивен") << '\n';
     if (!plan.notes.empty()) {
         out << "  Заметки: " << plan.notes << '\n';
+    }
+    if (hasWorkingWeight(plan)) {
+        out << approximateWeightPlanNote;
     }
 
     for (const app::PlanDayInfo& day : plan.days) {
@@ -761,6 +794,9 @@ constexpr std::array<DayLocalization, 6> kDayLocalizations{{
             out << formatGeneratedExercise(day.exercises[i], i, exerciseNames)
                 << '\n';
         }
+    }
+    if (hasWorkingWeight(plan)) {
+        out << approximateWeightPreviewNote;
     }
     return out.str();
 }
@@ -1405,7 +1441,7 @@ void ConsoleUI::editPlanExercise() {
     out_ << "Текущие параметры: " << exercise.sets << "×" << exercise.reps
          << ", отдых " << exercise.restSec << " с";
     if (exercise.weightKg) {
-        out_ << ", вес " << formatDouble(*exercise.weightKg) << " кг";
+        out_ << ", вес ≈ " << formatDouble(*exercise.weightKg) << " кг";
     } else {
         out_ << ", вес не задан";
     }
@@ -1426,7 +1462,7 @@ void ConsoleUI::editPlanExercise() {
         readOptionalInt(restPrompt, 0, 3600).value_or(exercise.restSec);
 
     const std::string currentWeight =
-        exercise.weightKg ? formatDouble(*exercise.weightKg) : "не задан";
+        exercise.weightKg ? "≈ " + formatDouble(*exercise.weightKg) : "не задан";
     const std::string weightPrompt =
         "Вес, кг [" + currentWeight +
         "] (пусто — оставить, - — очистить): ";

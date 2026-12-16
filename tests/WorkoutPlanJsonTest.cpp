@@ -12,7 +12,7 @@ using namespace workout::core;
 
 WorkoutPlan makePlan() {
     return WorkoutPlan{std::vector<PlanDay>{
-        {0, "Upper A", {{10, 4, 10, 135}, {20, 3, 12, 90}}},
+        {0, "Upper A", {{10, 4, 10, 135, 85.0}, {20, 3, 12, 90}}},
         {1, "Lower A", {{30, 4, 5, 270}}}
     }};
 }
@@ -29,6 +29,7 @@ TEST(WorkoutPlanJson, SerializesAllFields) {
     EXPECT_NE(text.find("\"Sets\": 4"), std::string::npos);
     EXPECT_NE(text.find("\"Reps\": 10"), std::string::npos);
     EXPECT_NE(text.find("\"RestSec\": 135"), std::string::npos);
+    EXPECT_NE(text.find("\"WeightKg\": 85"), std::string::npos);
     EXPECT_NE(text.find("\"Name\": \"Lower A\""), std::string::npos);
     EXPECT_NE(text.find("\"RestSec\": 270"), std::string::npos);
 }
@@ -57,6 +58,15 @@ TEST(WorkoutPlanJson, RoundTrips) {
                       plan.getDays()[i].exercises[j].reps);
             EXPECT_EQ(restored.getDays()[i].exercises[j].restSec,
                       plan.getDays()[i].exercises[j].restSec);
+            const std::optional<double>& expectedWeight =
+                plan.getDays()[i].exercises[j].weightKg;
+            const std::optional<double>& restoredWeight =
+                restored.getDays()[i].exercises[j].weightKg;
+            EXPECT_EQ(restoredWeight.has_value(), expectedWeight.has_value());
+            if (expectedWeight) {
+                ASSERT_TRUE(restoredWeight.has_value());
+                EXPECT_DOUBLE_EQ(*restoredWeight, *expectedWeight);
+            }
         }
     }
 
@@ -76,7 +86,7 @@ TEST(WorkoutPlanJson, RoundTripsEmptyPlan) {
 
 TEST(WorkoutPlanJson, AcceptsBoundaryValues) {
     const WorkoutPlan plan{std::vector<PlanDay>{
-        {0, "Boundary", {{1, 1, 1, 0}, {2, 20, 100, 3600}}}
+        {0, "Boundary", {{1, 1, 1, 0, 0.0}, {2, 20, 100, 3600}}}
     }};
 
     const WorkoutPlan restored = WorkoutPlan::fromJson(plan.toJson());
@@ -85,9 +95,29 @@ TEST(WorkoutPlanJson, AcceptsBoundaryValues) {
     EXPECT_EQ(restored.getDays()[0].exercises[0].sets, 1);
     EXPECT_EQ(restored.getDays()[0].exercises[0].reps, 1);
     EXPECT_EQ(restored.getDays()[0].exercises[0].restSec, 0);
+    ASSERT_TRUE(restored.getDays()[0].exercises[0].weightKg.has_value());
+    EXPECT_DOUBLE_EQ(*restored.getDays()[0].exercises[0].weightKg, 0.0);
     EXPECT_EQ(restored.getDays()[0].exercises[1].sets, 20);
     EXPECT_EQ(restored.getDays()[0].exercises[1].reps, 100);
     EXPECT_EQ(restored.getDays()[0].exercises[1].restSec, 3600);
+    EXPECT_FALSE(restored.getDays()[0].exercises[1].weightKg.has_value());
+}
+
+TEST(WorkoutPlanJson, OmitsUnsetWeightAndAcceptsLegacyPlans) {
+    const WorkoutPlan plan{std::vector<PlanDay>{
+        {0, "Upper A", {{10, 4, 10, 135}}}
+    }};
+    const std::string text = plan.toJson();
+    EXPECT_EQ(text.find("WeightKg"), std::string::npos);
+
+    const WorkoutPlan legacy = WorkoutPlan::fromJson(text);
+    ASSERT_EQ(legacy.getDays()[0].exercises.size(), 1u);
+    EXPECT_FALSE(legacy.getDays()[0].exercises[0].weightKg.has_value());
+
+    const WorkoutPlan withNull = WorkoutPlan::fromJson(
+        R"({"Days":[{"DayIndex":0,"Name":"A","Exercises":[{"ExerciseId":1,"Sets":3,"Reps":10,"RestSec":60,"WeightKg":null}]}]})");
+    ASSERT_EQ(withNull.getDays()[0].exercises.size(), 1u);
+    EXPECT_FALSE(withNull.getDays()[0].exercises[0].weightKg.has_value());
 }
 
 TEST(WorkoutPlanJson, RejectsMalformedJson) {
@@ -139,6 +169,12 @@ TEST(WorkoutPlanJson, RejectsInvalidExercises) {
                  std::runtime_error);
     EXPECT_THROW(WorkoutPlan::fromJson(
                      R"({"Days":[{"DayIndex":1,"Name":"A","Exercises":[{"ExerciseId":1,"Sets":3,"Reps":10}]}]})"),
+                 std::runtime_error);
+    EXPECT_THROW(WorkoutPlan::fromJson(
+                     R"({"Days":[{"DayIndex":1,"Name":"A","Exercises":[{"ExerciseId":1,"Sets":3,"Reps":10,"RestSec":90,"WeightKg":-0.1}]}]})"),
+                 std::runtime_error);
+    EXPECT_THROW(WorkoutPlan::fromJson(
+                     R"({"Days":[{"DayIndex":1,"Name":"A","Exercises":[{"ExerciseId":1,"Sets":3,"Reps":10,"RestSec":90,"WeightKg":"85"}]}]})"),
                  std::runtime_error);
     EXPECT_THROW(WorkoutPlan::fromJson(
                      R"({"Days":[{"DayIndex":1,"Name":"A","Exercises":[[]]}]})"),

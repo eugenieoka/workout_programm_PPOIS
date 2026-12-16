@@ -23,6 +23,12 @@ PlannedExercise plannedExerciseFromJson(const json& value) {
     exercise.sets = value.at("Sets").get<int>();
     exercise.reps = value.at("Reps").get<int>();
     exercise.restSec = value.at("RestSec").get<int>();
+    if (value.contains("WeightKg") && !value.at("WeightKg").is_null()) {
+        if (!value.at("WeightKg").is_number()) {
+            throw std::runtime_error("WeightKg must be a number or null");
+        }
+        exercise.weightKg = value.at("WeightKg").get<double>();
+    }
     return exercise;
 }
 
@@ -66,12 +72,16 @@ std::string WorkoutPlan::toJson() const {
         dayJson["Exercises"] = json::array();
 
         for (const PlannedExercise& exercise : day.exercises) {
-            dayJson["Exercises"].push_back({
+            json exerciseJson = {
                 {"ExerciseId", exercise.exerciseId},
                 {"Sets", exercise.sets},
                 {"Reps", exercise.reps},
                 {"RestSec", exercise.restSec}
-            });
+            };
+            if (exercise.weightKg) {
+                exerciseJson["WeightKg"] = *exercise.weightKg;
+            }
+            dayJson["Exercises"].push_back(std::move(exerciseJson));
         }
 
         root["Days"].push_back(std::move(dayJson));

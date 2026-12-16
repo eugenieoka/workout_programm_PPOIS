@@ -1,6 +1,7 @@
 #include "app/PlanMapper.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <stdexcept>
 #include <string>
@@ -32,6 +33,11 @@ void validateExercise(const core::PlannedExercise& exercise, std::size_t dayInde
     }
     if (exercise.restSec < kMinRestSec || exercise.restSec > kMaxRestSec) {
         throw std::invalid_argument("PlanMapper: restSec must be between 0 and 3600 at " + where);
+    }
+    if (exercise.weightKg &&
+        (!std::isfinite(*exercise.weightKg) || *exercise.weightKg < 0.0)) {
+        throw std::invalid_argument(
+            "PlanMapper: weightKg must be finite and non-negative at " + where);
     }
 }
 
@@ -88,7 +94,7 @@ infra::PlanRecord PlanMapper::fromGeneratedPlan(const core::WorkoutPlan& plan,
             exerciseRecord.sets = exercise.sets;
             exerciseRecord.reps = exercise.reps;
             exerciseRecord.restSec = exercise.restSec;
-            exerciseRecord.weightKg = std::nullopt;
+            exerciseRecord.weightKg = exercise.weightKg;
             exerciseRecord.notes.clear();
             dayRecord.exercises.push_back(std::move(exerciseRecord));
         }

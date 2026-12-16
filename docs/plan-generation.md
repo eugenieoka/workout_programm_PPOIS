@@ -11,7 +11,8 @@ The generator uses:
 - training goal for sets, reps, and rest;
 - training frequency for the day count and split;
 - user constraints for compatibility filtering;
-- optional `SpecializationFocus` for extra focus volume.
+- optional `SpecializationFocus` for extra focus volume;
+- estimated 1RM values from the user profile for approximate working weights.
 
 The current split is:
 
@@ -121,6 +122,29 @@ Specialization is not stored structurally in `WorkoutPlan`. The console UI
 passes a Russian note such as `Специализация: грудь` through
 `WorkoutService::saveGeneratedPlan` to `PlanMapper::fromGeneratedPlan`, which
 persists it in the existing `workout_plans.notes` column.
+
+## Working weight from 1RM
+
+When the user profile contains a positive estimated 1RM for a selected
+exercise, the generator calculates an approximate working weight for the
+prescribed repetition count:
+
+```text
+weightKg = round((1RM / (1 + reps / 30)) / 2.5) * 2.5
+```
+
+- The result is rounded to the nearest 2.5 kg.
+- Exercises without a 1RM value leave `weightKg` unset.
+- If rounding produces 0, `weightKg` is left unset.
+- Calculated weights are approximate guidelines only. Adherence is optional
+  and is not enforced by the generator or service.
+- Intensity/RPE fields are not part of this stage.
+
+`PlannedExercise::weightKg` is optional and is persisted through
+`PlanMapper` into the existing `plan_exercises.weight_kg` column. In plan JSON,
+`WeightKg` is written only when set; an absent field or `null` is read as
+unset, keeping older plan JSON compatible. No schema, seed, or repository
+changes are required.
 
 ## Future database work
 

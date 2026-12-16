@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -14,6 +15,7 @@ struct PlannedExercise {
     int sets = 0;
     int reps = 0;
     int restSec = 0;
+    std::optional<double> weightKg = std::nullopt;
 };
 
 struct PlanDay {
@@ -36,7 +38,8 @@ public:
      *
      * An empty plan is valid. For non-empty plans, day indices must be
      * non-negative and unique, day names must not be blank, and every exercise
-     * must have a positive id and in-range sets/reps/restSec.
+     * must have a positive id, in-range sets/reps/restSec, and an optional
+     * finite, non-negative weightKg.
      */
     [[nodiscard]] ValidationResult validate() const;
 
