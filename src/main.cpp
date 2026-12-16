@@ -9,7 +9,7 @@
 
 namespace {
 
-constexpr std::string_view kHelpText = R"(Workout Planner — консольный интерфейс.
+constexpr std::string_view kHelpText = R"(Планировщик тренировок — консольный интерфейс.
 
 Использование:
   workout_cli [--db <path>] [--data-dir <path>] [--help]
@@ -46,8 +46,10 @@ int main(int argc, char** argv) {
         workout::ui::ConsoleUI console(service, std::cin, std::cout);
         console.run();
         return 0;
-    } catch (const std::exception& error) {
-        std::cerr << kErrorPrefix << error.what() << '\n';
+    } catch (const std::exception&) {
+        std::cerr << kErrorPrefix
+                  << "Не удалось запустить приложение. "
+                     "Проверьте параметры и базу данных.\n";
         return 1;
     }
 }

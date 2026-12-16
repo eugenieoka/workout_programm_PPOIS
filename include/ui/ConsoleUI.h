@@ -39,7 +39,7 @@ private:
     void manageOneRepMaxes();
     void deleteProfile();
 
-    void showCatalog(const app::ExerciseFilter& filter);
+    void showCatalog(std::string_view query);
     void showExerciseDetails();
 
     void generatePlan();

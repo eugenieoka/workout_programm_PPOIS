@@ -1,6 +1,7 @@
 #include "ui/ConsoleUI.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <cstddef>
@@ -15,7 +16,6 @@
 #include <utility>
 #include <vector>
 
-#include "app/ExerciseFilter.h"
 #include "app/PlanInfo.h"
 #include "core/Exercise.h"
 #include "core/Specialization.h"
@@ -30,7 +30,7 @@ public:
     using std::runtime_error::runtime_error;
 };
 
-constexpr std::string_view appTitle = "Workout Planner";
+constexpr std::string_view appTitle = "Планировщик тренировок";
 constexpr std::string_view goodbye = "До свидания.";
 
 constexpr std::string_view mainMenuText = R"(
@@ -100,36 +100,36 @@ constexpr std::string_view newProfileTitle = "\n=== Новый профиль ==
 
 constexpr std::string_view choicePrompt = "Выбор: ";
 constexpr std::string_view promptName = "Имя: ";
-constexpr std::string_view promptAge = "Возраст [13-100] (Enter — 30): ";
+constexpr std::string_view promptAge = "Возраст [13-100] (пусто — 30): ";
 constexpr std::string_view promptGender =
-    "Пол (1 — мужской, 2 — женский, 3 — другой) [Enter — 1]: ";
-constexpr std::string_view promptHeight = "Рост, см (Enter — 175): ";
-constexpr std::string_view promptWeight = "Вес, кг (Enter — 75): ";
+    "Пол (1 — мужской, 2 — женский, 3 — другой) [пусто — 1]: ";
+constexpr std::string_view promptHeight = "Рост, см (пусто — 175): ";
+constexpr std::string_view promptWeight = "Вес, кг (пусто — 75): ";
 constexpr std::string_view promptBodyFat =
-    "Процент жира (Enter — неизвестно): ";
+    "Процент жира (пусто — неизвестно): ";
 constexpr std::string_view promptTrainingAge =
-    "Тренировочный стаж, мес (Enter — 0): ";
+    "Тренировочный стаж, мес (пусто — 0): ";
 constexpr std::string_view promptLevel =
-    "Уровень (1 — новичок, 2 — средний, 3 — продвинутый) [Enter — 1]: ";
+    "Уровень (1 — новичок, 2 — средний, 3 — продвинутый) [пусто — 1]: ";
 constexpr std::string_view promptGoal =
-    "Цель (1 — сила, 2 — гипертрофия, 3 — похудение, 4 — поддержание) [Enter — 2]: ";
+    "Цель (1 — сила, 2 — гипертрофия, 3 — похудение, 4 — поддержание) [пусто — 2]: ";
 constexpr std::string_view promptFrequency =
-    "Тренировок в неделю (2-6) [Enter — 3]: ";
+    "Тренировок в неделю (2-6) [пусто — 3]: ";
 constexpr std::string_view promptEquipment =
-    "Оборудование (номера через запятую, 0 — без оборудования) [Enter — оставить текущее]: ";
+    "Оборудование (номера через запятую, 0 — без оборудования) [пусто — оставить текущее]: ";
 constexpr std::string_view promptHealth =
-    "Ограничения здоровья (номера через запятую, 0 — нет) [Enter — оставить текущее]: ";
+    "Ограничения здоровья (номера через запятую, 0 — нет) [пусто — оставить текущее]: ";
 constexpr std::string_view promptMaxSession =
-    "Лимит сессии, мин (10-300, Enter — без лимита): ";
+    "Лимит сессии, мин (10-300, пусто — без лимита): ";
 constexpr std::string_view promptFilterName =
-    "Подстрока названия (Enter — все): ";
-constexpr std::string_view promptProfileId = "ID профиля: ";
-constexpr std::string_view promptPlanId = "ID плана: ";
+    "Подстрока названия (пусто — все): ";
+constexpr std::string_view promptProfileId = "Номер профиля: ";
+constexpr std::string_view promptPlanId = "Номер плана: ";
 constexpr std::string_view promptDayNumber = "Номер дня: ";
 constexpr std::string_view promptExerciseNumber = "Номер упражнения: ";
-constexpr std::string_view promptExerciseId = "ID упражнения: ";
+constexpr std::string_view promptExerciseId = "Номер упражнения: ";
 constexpr std::string_view promptExerciseIdOrSearch =
-    "ID упражнения (Enter — поиск по названию): ";
+    "Номер упражнения (пусто — поиск по названию): ";
 constexpr std::string_view promptPlanName = "Название плана: ";
 constexpr std::string_view promptOneRepMaxKg = "1ПМ, кг: ";
 constexpr std::string_view promptSpecialization =
@@ -157,7 +157,7 @@ constexpr std::string_view emptyDaysWarning =
     "Внимание: некоторые дни получились пустыми.";
 constexpr std::string_view profileInvalid =
     "Не удалось создать профиль. Проверьте введённые данные.";
-constexpr std::string_view profileCreated = "Профиль создан. ID: ";
+constexpr std::string_view profileCreated = "Профиль создан. Номер: ";
 constexpr std::string_view profileSaved = "Профиль сохранён.";
 constexpr std::string_view profileSelected = "Выбран профиль: ";
 constexpr std::string_view oneRepMaxSaved = "1ПМ сохранён.";
@@ -167,7 +167,7 @@ constexpr std::string_view oneRepMaxNotSet =
     "1ПМ для этого упражнения не задан.";
 constexpr std::string_view currentOneRepMaxPrefix = "Текущий 1ПМ: ";
 constexpr std::string_view profileDeleted = "Профиль удалён.";
-constexpr std::string_view planSaved = "План сохранён. ID: ";
+constexpr std::string_view planSaved = "План сохранён. Номер: ";
 constexpr std::string_view planActivated = "План активирован.";
 constexpr std::string_view planDeleted = "План удалён.";
 constexpr std::string_view planExerciseUpdated = "Упражнение обновлено.";
@@ -206,6 +206,188 @@ constexpr std::uint16_t kAllEquipmentMask = 0x07FFu;
     }
     const auto end = std::find_if(text.rbegin(), text.rend(), notSpace).base();
     return std::string(begin, end);
+}
+
+struct ExerciseLocalization {
+    std::string_view canonical;
+    std::string_view russian;
+    std::string_view aliases;
+};
+
+constexpr std::array<ExerciseLocalization, 27> kExerciseLocalizations{{
+    {"Barbell Back Squat", "Приседания со штангой",
+     "присед приседания штанга квадрицепсы"},
+    {"Overhead Press", "Жим над головой",
+     "жим стоя жим над головой плечи дельты"},
+    {"Bench Press", "Жим лёжа", "жим лежа грудь"},
+    {"Pull-up", "Подтягивания", "подтягивание турник спина"},
+    {"Deadlift", "Становая тяга", "становая тяга спина"},
+    {"Romanian Deadlift", "Румынская становая тяга",
+     "румынская тяга бицепс бедра"},
+    {"Front Squat", "Фронтальные приседания",
+     "фронтальный присед штанга"},
+    {"Bulgarian Split Squat", "Болгарские выпады",
+     "болгарский выпад ноги"},
+    {"Walking Lunge", "Выпады с ходьбой", "выпад ходьба ноги"},
+    {"Leg Press", "Жим ногами", "жим ногами квадрицепсы"},
+    {"Leg Curl", "Сгибание ног", "бицепс бедра сгибание ног"},
+    {"Leg Extension", "Разгибание ног", "квадрицепсы разгибание ног"},
+    {"Standing Calf Raise", "Подъём на носки стоя", "икры носки"},
+    {"Barbell Row", "Тяга штанги в наклоне", "тяга штанга спина"},
+    {"Dumbbell Row", "Тяга гантели в наклоне", "тяга гантель спина"},
+    {"Lat Pulldown", "Тяга верхнего блока",
+     "верхний блок широчайшие спина"},
+    {"Seated Cable Row", "Тяга горизонтального блока",
+     "нижний блок тяга сидя спина"},
+    {"Dips", "Отжимания на брусьях", "брусья отжимания грудь трицепс"},
+    {"Push-up", "Отжимания от пола", "отжимания пол грудь трицепс"},
+    {"Plank", "Планка", "планка пресс кор"},
+    {"Hanging Leg Raise", "Подъём ног в висе", "подъем ног пресс турник"},
+    {"Face Pull", "Тяга к лицу", "тяга к лицу задние дельты плечи"},
+    {"Lateral Raise", "Махи гантелями в стороны",
+     "махи гантели средние дельты плечи"},
+    {"Dumbbell Bicep Curl", "Сгибание рук с гантелями",
+     "бицепс сгибание рук гантели"},
+    {"Triceps Pushdown", "Разгибание рук на блоке",
+     "трицепс разгибание рук блок"},
+    {"Treadmill Run", "Бег на дорожке", "бег дорожка кардио"},
+    {"Rowing Machine", "Гребной тренажёр", "гребля тренажер кардио"},
+}};
+
+struct DayLocalization {
+    std::string_view canonical;
+    std::string_view russian;
+};
+
+constexpr std::array<DayLocalization, 6> kDayLocalizations{{
+    {"Full Body", "Всё тело"},
+    {"Upper", "Верх тела"},
+    {"Lower", "Низ тела"},
+    {"Push", "Жим"},
+    {"Pull", "Тяга"},
+    {"Legs", "Ноги"},
+}};
+
+[[nodiscard]] std::string toLowerCopy(std::string_view text) {
+    std::string result(text);
+    for (std::size_t i = 0; i < result.size(); ++i) {
+        const unsigned char c = static_cast<unsigned char>(result[i]);
+        if (c >= 'A' && c <= 'Z') {
+            result[i] = static_cast<char>(c + ('a' - 'A'));
+            continue;
+        }
+        if (c == 0xD0 && i + 1 < result.size()) {
+            const unsigned char next =
+                static_cast<unsigned char>(result[i + 1]);
+            if (next >= 0x90 && next <= 0xAF) {
+                result[i + 1] = static_cast<char>(next + 0x20);
+                ++i;
+                continue;
+            }
+            if (next == 0x81) {
+                result[i] = static_cast<char>(0xD1);
+                result[i + 1] = static_cast<char>(0x91);
+                ++i;
+            }
+        }
+    }
+    return result;
+}
+
+[[nodiscard]] std::string normalizeSearchText(std::string_view text) {
+    const std::string lowered = toLowerCopy(text);
+    std::string result;
+    result.reserve(lowered.size());
+
+    for (std::size_t i = 0; i < lowered.size(); ++i) {
+        const unsigned char c = static_cast<unsigned char>(lowered[i]);
+        if (c == 0xD1 && i + 1 < lowered.size() &&
+            static_cast<unsigned char>(lowered[i + 1]) == 0x91) {
+            result.push_back(static_cast<char>(0xD0));
+            result.push_back(static_cast<char>(0xB5));
+            ++i;
+            continue;
+        }
+        result.push_back(lowered[i]);
+    }
+    return result;
+}
+
+[[nodiscard]] bool containsIgnoreCase(std::string_view text,
+                                      std::string_view query) {
+    return normalizeSearchText(text).find(normalizeSearchText(query)) !=
+           std::string::npos;
+}
+
+[[nodiscard]] std::string localizeExerciseName(std::string_view canonical) {
+    for (const ExerciseLocalization& item : kExerciseLocalizations) {
+        if (item.canonical == canonical) {
+            return std::string(item.russian);
+        }
+    }
+    return std::string(canonical);
+}
+
+[[nodiscard]] std::string_view exerciseAliases(std::string_view canonical) {
+    for (const ExerciseLocalization& item : kExerciseLocalizations) {
+        if (item.canonical == canonical) {
+            return item.aliases;
+        }
+    }
+    return {};
+}
+
+[[nodiscard]] std::string localizeDaySuffix(std::string_view suffix) {
+    std::string result;
+    for (const char ch : suffix) {
+        switch (ch) {
+            case 'A': result += "А"; break;
+            case 'B': result += "Б"; break;
+            case 'C': result += "В"; break;
+            default: result.push_back(ch); break;
+        }
+    }
+    return result;
+}
+
+[[nodiscard]] std::string localizeDayName(std::string_view canonical) {
+    for (const DayLocalization& item : kDayLocalizations) {
+        if (canonical == item.canonical) {
+            return std::string(item.russian);
+        }
+        if (canonical.size() > item.canonical.size() &&
+            canonical.substr(0, item.canonical.size()) == item.canonical &&
+            canonical[item.canonical.size()] == ' ') {
+            return std::string(item.russian) +
+                   localizeDaySuffix(canonical.substr(item.canonical.size()));
+        }
+    }
+    return std::string(canonical);
+}
+
+[[nodiscard]] bool matchesExerciseSearch(const core::Exercise& exercise,
+                                         std::string_view query) {
+    if (query.empty()) {
+        return true;
+    }
+    if (containsIgnoreCase(exercise.getName(), query)) {
+        return true;
+    }
+    if (containsIgnoreCase(localizeExerciseName(exercise.getName()), query)) {
+        return true;
+    }
+    return containsIgnoreCase(exerciseAliases(exercise.getName()), query);
+}
+
+[[nodiscard]] std::vector<core::Exercise> searchExercises(
+    const std::vector<core::Exercise>& exercises, std::string_view query) {
+    std::vector<core::Exercise> result;
+    for (const core::Exercise& exercise : exercises) {
+        if (matchesExerciseSearch(exercise, query)) {
+            result.push_back(exercise);
+        }
+    }
+    return result;
 }
 
 [[nodiscard]] std::string joinOrNone(const std::vector<std::string>& values,
@@ -411,8 +593,10 @@ constexpr std::uint16_t kAllEquipmentMask = 0x07FFu;
     out << "  Цель: " << formatGoal(profile.getGoal()) << '\n';
     out << "  Частота: " << formatFrequency(profile.getFrequency()) << '\n';
     out << "  ИМТ: " << formatDouble(metrics.bmi) << '\n';
-    out << "  BMR: " << formatDouble(metrics.bmrKcal, 0) << " ккал\n";
-    out << "  TDEE: " << formatDouble(metrics.tdeeKcal, 0) << " ккал\n";
+    out << "  Базовый метаболизм: " << formatDouble(metrics.bmrKcal, 0)
+        << " ккал\n";
+    out << "  Суточный расход энергии: " << formatDouble(metrics.tdeeKcal, 0)
+        << " ккал\n";
     out << "  Целевые калории: " << formatDouble(profile.getTargetCalories(), 0)
         << " ккал\n";
     out << "  Оборудование: "
@@ -430,7 +614,8 @@ constexpr std::uint16_t kAllEquipmentMask = 0x07FFu;
 
 [[nodiscard]] std::string formatExerciseSummary(const core::Exercise& exercise) {
     std::ostringstream out;
-    out << "#" << exercise.getId() << " " << exercise.getName()
+    out << "#" << exercise.getId() << " "
+        << localizeExerciseName(exercise.getName())
         << " | " << formatMuscleGroup(exercise.getPrimaryMuscle())
         << " | " << formatEquipmentMask(exercise.getRequiredEquipment())
         << " | сложность " << static_cast<int>(exercise.getDifficulty())
@@ -440,7 +625,8 @@ constexpr std::uint16_t kAllEquipmentMask = 0x07FFu;
 
 [[nodiscard]] std::string formatExerciseDetails(const core::Exercise& exercise) {
     std::ostringstream out;
-    out << "#" << exercise.getId() << " " << exercise.getName() << '\n';
+    out << "#" << exercise.getId() << " "
+        << localizeExerciseName(exercise.getName()) << '\n';
     out << "  Описание: " << exercise.getDescription() << '\n';
     out << "  Основная мышца: " << formatMuscleGroup(exercise.getPrimaryMuscle())
         << '\n';
@@ -470,8 +656,9 @@ constexpr std::uint16_t kAllEquipmentMask = 0x07FFu;
 [[nodiscard]] std::string formatPlanExercise(const app::PlanExerciseInfo& exercise,
                                             std::size_t position) {
     std::ostringstream out;
-    out << "  " << (position + 1) << ". " << exercise.exerciseName
-        << " — " << exercise.sets << "x" << exercise.reps
+    out << "  " << (position + 1) << ". "
+        << localizeExerciseName(exercise.exerciseName)
+        << " — " << exercise.sets << "×" << exercise.reps
         << ", отдых " << exercise.restSec << " с";
 
     if (exercise.weightKg) {
@@ -494,7 +681,7 @@ constexpr std::uint16_t kAllEquipmentMask = 0x07FFu;
 
     std::ostringstream out;
     out << "  " << (position + 1) << ". " << name
-        << " — " << exercise.sets << "x" << exercise.reps
+        << " — " << exercise.sets << "×" << exercise.reps
         << ", отдых " << exercise.restSec << " с";
     return out.str();
 }
@@ -521,7 +708,7 @@ constexpr std::uint16_t kAllEquipmentMask = 0x07FFu;
     for (const app::PlanDayInfo& day : plan.days) {
         out << "  День " << (day.dayIndex + 1);
         if (!day.name.empty()) {
-            out << ": " << day.name;
+            out << ": " << localizeDayName(day.name);
         }
         out << '\n';
 
@@ -563,7 +750,7 @@ constexpr std::uint16_t kAllEquipmentMask = 0x07FFu;
     for (const core::PlanDay& day : plan.getDays()) {
         out << "День " << (day.dayIndex + 1);
         if (!day.name.empty()) {
-            out << ": " << day.name;
+            out << ": " << localizeDayName(day.name);
         }
         out << '\n';
 
@@ -582,8 +769,8 @@ constexpr std::uint16_t kAllEquipmentMask = 0x07FFu;
                                           const std::string& exerciseName,
                                           double kg) {
     std::ostringstream out;
-    out << "#" << exerciseId << " " << exerciseName << ": "
-        << formatDouble(kg) << " кг";
+    out << "#" << exerciseId << " " << localizeExerciseName(exerciseName)
+        << ": " << formatDouble(kg) << " кг";
     return out.str();
 }
 
@@ -600,7 +787,7 @@ constexpr std::uint16_t kAllEquipmentMask = 0x07FFu;
     if (error.code() == "INVALID_ARGUMENT") {
         return std::string(serviceInvalidArgument);
     }
-    return std::string(serviceUnknown) + " " + error.code() + ": " + error.what();
+    return std::string(serviceUnknown);
 }
 
 [[nodiscard]] std::vector<int> parseNumberList(std::string_view text) {
@@ -678,8 +865,8 @@ void ConsoleUI::run() {
                 throw;
             } catch (const app::ServiceError& error) {
                 printServiceError(error);
-            } catch (const std::exception& error) {
-                printError(error.what());
+            } catch (const std::exception&) {
+                printError(std::string(serviceUnknown));
             }
         }
     } catch (const InputClosed&) {
@@ -752,14 +939,11 @@ void ConsoleUI::catalogMenu() {
             case 0:
                 return;
             case 1:
-                showCatalog(app::ExerciseFilter{});
+                showCatalog({});
                 break;
-            case 2: {
-                app::ExerciseFilter filter;
-                filter.nameContains = readLine(promptFilterName);
-                showCatalog(filter);
+            case 2:
+                showCatalog(readLine(promptFilterName));
                 break;
-            }
             case 3:
                 showExerciseDetails();
                 break;
@@ -1082,8 +1266,9 @@ void ConsoleUI::deleteProfile() {
     }
 }
 
-void ConsoleUI::showCatalog(const app::ExerciseFilter& filter) {
-    const std::vector<core::Exercise> exercises = service_.listExercises(filter);
+void ConsoleUI::showCatalog(std::string_view query) {
+    const std::vector<core::Exercise> exercises =
+        searchExercises(service_.listExercises(), query);
     if (exercises.empty()) {
         out_ << nothingFound << '\n';
         return;
@@ -1217,7 +1402,7 @@ void ConsoleUI::editPlanExercise() {
         promptExerciseNumber, 1, static_cast<int>(day.exercises.size()));
     const app::PlanExerciseInfo& exercise = day.exercises[exerciseNumber - 1];
 
-    out_ << "Текущие параметры: " << exercise.sets << 'x' << exercise.reps
+    out_ << "Текущие параметры: " << exercise.sets << "×" << exercise.reps
          << ", отдых " << exercise.restSec << " с";
     if (exercise.weightKg) {
         out_ << ", вес " << formatDouble(*exercise.weightKg) << " кг";
@@ -1244,7 +1429,7 @@ void ConsoleUI::editPlanExercise() {
         exercise.weightKg ? formatDouble(*exercise.weightKg) : "не задан";
     const std::string weightPrompt =
         "Вес, кг [" + currentWeight +
-        "] (Enter — оставить, - — очистить): ";
+        "] (пусто — оставить, - — очистить): ";
 
     std::optional<double> weightKg = exercise.weightKg;
     while (true) {
@@ -1351,7 +1536,8 @@ std::optional<core::UserProfile> ConsoleUI::selectedProfile() {
 std::map<core::ExerciseId, std::string> ConsoleUI::exerciseNames() {
     std::map<core::ExerciseId, std::string> names;
     for (const core::Exercise& exercise : service_.listExercises()) {
-        names.emplace(exercise.getId(), exercise.getName());
+        names.emplace(exercise.getId(),
+                      localizeExerciseName(exercise.getName()));
     }
     return names;
 }
@@ -1360,10 +1546,9 @@ std::optional<core::ExerciseId> ConsoleUI::chooseExerciseId() {
     while (true) {
         const std::string line = readLine(promptExerciseIdOrSearch);
         if (line.empty()) {
-            app::ExerciseFilter filter;
-            filter.nameContains = readLine(promptFilterName);
             const std::vector<core::Exercise> matches =
-                service_.listExercises(filter);
+                searchExercises(service_.listExercises(),
+                                readLine(promptFilterName));
             if (matches.empty()) {
                 out_ << nothingFound << '\n';
                 return std::nullopt;
