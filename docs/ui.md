@@ -101,6 +101,25 @@ Saved plans with any weight show
 These labels make clear that calculated weights are approximate and following
 them is optional.
 
+Every non-empty day also shows presentation-only recommendations:
+
+```text
+Разминка (рекомендация):
+  - 5–10 минут лёгкого кардио.
+  - Динамическая мобилизация: ...
+  - 1–2 подхода первого упражнения с лёгкой нагрузкой.
+
+Заминка (рекомендация):
+  - 5–10 минут лёгкого кардио.
+  - Статическая растяжка: ...
+```
+
+The recommendation text is selected from the canonical day name
+(`Full Body`, `Upper`, `Lower`, `Push`, `Pull`, `Legs`) and falls back to a
+general recommendation for unknown names. These blocks are not stored as plan
+exercises and do not change plan JSON, the mapper, or the database. Saved plan
+views and plan editing show the same recommendations.
+
 When a non-default focus is chosen, the UI saves a note in the existing plan
 `notes` column, for example `Специализация: грудь`. Saved plans can be edited
 one exercise at a time from the plans menu.
@@ -140,10 +159,10 @@ keeps the existing database layer unchanged.
 `std::ostringstream` against an in-memory database loaded from
 `data/schema.sql` and `data/seed.sql`. It covers menu exit, EOF, invalid input,
 profile creation and editing, one-rep max management, the exercise catalog,
-localized Russian search, plan generation/saving, specialization notes, and
-saved-plan operations. One-rep max validation and edge cases are also covered
-by service tests. Exercise editing is covered by service tests; there is no
-dedicated UI test for that flow.
+localized Russian search, plan generation/saving with warmup and cooldown
+recommendations, specialization notes, and saved-plan operations. One-rep max
+validation and edge cases are also covered by service tests. Exercise editing
+is covered by service tests; there is no dedicated UI test for that flow.
 
 See [plan-generation.md](plan-generation.md) for selection priority, split
 rules, and specialization behavior.

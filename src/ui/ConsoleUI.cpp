@@ -370,6 +370,108 @@ constexpr std::array<DayLocalization, 6> kDayLocalizations{{
     return std::string(canonical);
 }
 
+enum class DayFocus {
+    FullBody,
+    Upper,
+    Lower,
+    Push,
+    Pull,
+    Legs,
+    General
+};
+
+[[nodiscard]] bool hasDayPrefix(std::string_view name,
+                                std::string_view prefix) noexcept {
+    return name == prefix ||
+           (name.size() > prefix.size() &&
+            name.substr(0, prefix.size()) == prefix &&
+            name[prefix.size()] == ' ');
+}
+
+[[nodiscard]] DayFocus dayFocusFor(std::string_view canonicalDayName) noexcept {
+    if (hasDayPrefix(canonicalDayName, "Full Body")) {
+        return DayFocus::FullBody;
+    }
+    if (hasDayPrefix(canonicalDayName, "Upper")) {
+        return DayFocus::Upper;
+    }
+    if (hasDayPrefix(canonicalDayName, "Lower")) {
+        return DayFocus::Lower;
+    }
+    if (hasDayPrefix(canonicalDayName, "Push")) {
+        return DayFocus::Push;
+    }
+    if (hasDayPrefix(canonicalDayName, "Pull")) {
+        return DayFocus::Pull;
+    }
+    if (hasDayPrefix(canonicalDayName, "Legs")) {
+        return DayFocus::Legs;
+    }
+    return DayFocus::General;
+}
+
+[[nodiscard]] std::string_view mobilityAreasFor(DayFocus focus) noexcept {
+    switch (focus) {
+        case DayFocus::FullBody:
+            return "плечи, грудь, спина, бёдра и голеностопы";
+        case DayFocus::Upper:
+            return "плечи, грудь, спина и локти";
+        case DayFocus::Lower:
+            return "бёдра, колени и голеностопы";
+        case DayFocus::Push:
+            return "плечи, грудь, локти и запястья";
+        case DayFocus::Pull:
+            return "плечи, спина, локти и запястья";
+        case DayFocus::Legs:
+            return "бёдра, колени и голеностопы";
+        case DayFocus::General:
+            return "плечи, спина, бёдра и голеностопы";
+    }
+    return "основные группы мышц";
+}
+
+[[nodiscard]] std::string_view stretchAreasFor(DayFocus focus) noexcept {
+    switch (focus) {
+        case DayFocus::FullBody:
+            return "грудь, спина, плечи, бёдра и икры";
+        case DayFocus::Upper:
+            return "грудь, спина, плечи и руки";
+        case DayFocus::Lower:
+            return "бёдра, икры и поясница";
+        case DayFocus::Push:
+            return "грудь, плечи и трицепсы";
+        case DayFocus::Pull:
+            return "спина, широчайшие, бицепсы и предплечья";
+        case DayFocus::Legs:
+            return "бёдра, икры и поясница";
+        case DayFocus::General:
+            return "основные группы мышц";
+    }
+    return "основные группы мышц";
+}
+
+[[nodiscard]] std::string formatWarmupRecommendation(
+    std::string_view canonicalDayName) {
+    const DayFocus focus = dayFocusFor(canonicalDayName);
+    std::ostringstream out;
+    out << "  Разминка (рекомендация):\n";
+    out << "    - 5–10 минут лёгкого кардио.\n";
+    out << "    - Динамическая мобилизация: " << mobilityAreasFor(focus)
+        << ".\n";
+    out << "    - 1–2 подхода первого упражнения с лёгкой нагрузкой.\n";
+    return out.str();
+}
+
+[[nodiscard]] std::string formatCooldownRecommendation(
+    std::string_view canonicalDayName) {
+    const DayFocus focus = dayFocusFor(canonicalDayName);
+    std::ostringstream out;
+    out << "  Заминка (рекомендация):\n";
+    out << "    - 5–10 минут лёгкого кардио.\n";
+    out << "    - Статическая растяжка: " << stretchAreasFor(focus) << ".\n";
+    return out.str();
+}
+
 [[nodiscard]] bool matchesExerciseSearch(const core::Exercise& exercise,
                                          std::string_view query) {
     if (query.empty()) {
@@ -747,9 +849,12 @@ constexpr std::array<DayLocalization, 6> kDayLocalizations{{
 
         if (day.exercises.empty()) {
             out << "    (нет упражнений)\n";
-        }
-        for (std::size_t i = 0; i < day.exercises.size(); ++i) {
-            out << formatPlanExercise(day.exercises[i], i) << '\n';
+        } else {
+            out << formatWarmupRecommendation(day.name);
+            for (std::size_t i = 0; i < day.exercises.size(); ++i) {
+                out << formatPlanExercise(day.exercises[i], i) << '\n';
+            }
+            out << formatCooldownRecommendation(day.name);
         }
     }
     return out.str();
@@ -789,10 +894,13 @@ constexpr std::array<DayLocalization, 6> kDayLocalizations{{
 
         if (day.exercises.empty()) {
             out << "  (нет упражнений)\n";
-        }
-        for (std::size_t i = 0; i < day.exercises.size(); ++i) {
-            out << formatGeneratedExercise(day.exercises[i], i, exerciseNames)
-                << '\n';
+        } else {
+            out << formatWarmupRecommendation(day.name);
+            for (std::size_t i = 0; i < day.exercises.size(); ++i) {
+                out << formatGeneratedExercise(day.exercises[i], i, exerciseNames)
+                    << '\n';
+            }
+            out << formatCooldownRecommendation(day.name);
         }
     }
     if (hasWorkingWeight(plan)) {
