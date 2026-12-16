@@ -126,6 +126,7 @@ TEST_F(ConsoleUITest, GeneratesAndSavesPlan) {
     EXPECT_NE(output.find("План сохранён"), std::string::npos) << output;
     EXPECT_NE(output.find("Специализация: без специализации"), std::string::npos)
         << output;
+    EXPECT_NE(output.find("Всё тело А"), std::string::npos) << output;
 
     const auto plans = service_->listPlans(userId);
     ASSERT_EQ(plans.size(), 1u);
@@ -171,8 +172,8 @@ TEST_F(ConsoleUITest, RemovesOneRepMax) {
 }
 
 TEST_F(ConsoleUITest, CatalogSearchAndExerciseCard) {
-    const std::string output = run("2\n2\nsquat\n3\n1\n0\n0\n");
-    EXPECT_NE(output.find("Barbell Back Squat"), std::string::npos) << output;
+    const std::string output = run("2\n2\nприсед\n3\n1\n0\n0\n");
+    EXPECT_NE(output.find("Приседания со штангой"), std::string::npos) << output;
     EXPECT_NE(output.find("Сложность: 4/5"), std::string::npos) << output;
 }
 

@@ -4,6 +4,11 @@ The console UI is a Russian-language presentation layer on top of the
 UI-agnostic `WorkoutService`. It does not contain SQL, domain validation, or
 database access.
 
+All user-facing UI text is Russian. Canonical English exercise and plan-day
+names remain in the domain model and database and are localized only for
+display. Technical identifiers such as CLI flags, JSON fields, and database
+values remain English.
+
 ## Architecture
 
 - `include/ui/ConsoleUI.h` — public `ConsoleUI` interface.
@@ -60,17 +65,19 @@ equipment. Blank body-fat input means unknown. Blank session-limit input means
 no limit.
 
 One-rep maxes are managed from the profiles menu: list current values, set a
-value by exercise ID or by searching the catalog by name, and remove a value.
-Before entering a new value the UI shows the current 1-RM, or that it is not
-set. Replacing an existing value reports that it was updated; removing an
-unset value reports that no 1-RM is set for that exercise.
+value by exercise number or by searching the catalog by name, and remove a
+value. Before entering a new value the UI shows the current 1-RM, or that it
+is not set. Replacing an existing value reports that it was updated; removing
+an unset value reports that no 1-RM is set for that exercise.
 
 ### Exercise catalog
 
-Browse all exercises, search by name, or open an exercise card by ID. The card
-shows description, muscles, equipment, difficulty, instructions, and video URL.
-When a profile is selected, the card also shows that profile's 1-RM for the
-exercise, or `не задан` if no value is stored.
+Browse all exercises, search by name, or open an exercise card by number.
+Search matches canonical English names, localized Russian names, and common
+Russian aliases. The card shows the localized exercise name, description,
+muscles, equipment, difficulty, instructions, and video URL. When a profile is
+selected, the card also shows that profile's 1-RM for the exercise, or
+`не задан` if no value is stored.
 
 ### Plan generation
 
@@ -81,9 +88,10 @@ The UI asks for an optional specialization focus before generation:
 ```
 
 The selected focus is passed to `WorkoutService::generatePlan`. The UI then
-shows the focus label, the generated days and exercises with resolved exercise
-names, and warns when any day is empty. The user can save the plan with a name
-and optionally make it active.
+shows the focus label, the generated days and exercises with localized
+exercise and day names, and warns when any day is empty. The user can save the
+plan with a name and optionally make it active. Saved plan views keep using
+the localized names while the database retains the canonical English names.
 
 When a non-default focus is chosen, the UI saves a note in the existing plan
 `notes` column, for example `Специализация: грудь`. Saved plans can be edited
@@ -110,6 +118,8 @@ keeps the existing database layer unchanged.
 - Service failures are caught as `ServiceError` and mapped to Russian messages.
 - Validation failures from setters and service calls are reported without
   terminating the UI.
+- Unexpected exceptions and unknown service errors are reported with a generic
+  Russian message; raw English exception text is not shown.
 - EOF/closed input raises an internal `InputClosed`; `ConsoleUI::run` exits
   gracefully.
 
@@ -119,10 +129,10 @@ keeps the existing database layer unchanged.
 `std::ostringstream` against an in-memory database loaded from
 `data/schema.sql` and `data/seed.sql`. It covers menu exit, EOF, invalid input,
 profile creation and editing, one-rep max management, the exercise catalog,
-plan generation/saving, specialization notes, and saved-plan operations.
-One-rep max validation and edge cases are also covered by service tests.
-Exercise editing is covered by service tests; there is no dedicated UI test for
-that flow.
+localized Russian search, plan generation/saving, specialization notes, and
+saved-plan operations. One-rep max validation and edge cases are also covered
+by service tests. Exercise editing is covered by service tests; there is no
+dedicated UI test for that flow.
 
 See [plan-generation.md](plan-generation.md) for selection priority, split
 rules, and specialization behavior.
