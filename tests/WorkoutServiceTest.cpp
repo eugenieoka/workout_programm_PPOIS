@@ -370,6 +370,49 @@ TEST_F(WorkoutServiceTest, SaveLoadAndUpdatePlan) {
                  std::invalid_argument);
 }
 
+TEST_F(WorkoutServiceTest, GeneratedPlanStoresCalculatedWorkingWeights) {
+    core::UserProfile profile = makeProfile(
+        "Weighted", core::TrainingGoal::Strength, core::TrainingFrequency::Days3);
+    const std::vector<core::Exercise> catalog = service->listExercises();
+    ASSERT_FALSE(catalog.empty());
+    for (const core::Exercise& exercise : catalog) {
+        profile = profile.withEstimated1RM(exercise.getId(), 100.0);
+    }
+
+    const int64_t userId = service->saveProfile(profile);
+    const auto savedProfile = service->getProfile(userId);
+    ASSERT_TRUE(savedProfile.has_value());
+    ASSERT_EQ(savedProfile->getEstimated1RM().size(), catalog.size());
+
+    const core::WorkoutPlan plan = service->generatePlan(*savedProfile);
+    ASSERT_FALSE(plan.isEmpty());
+    bool checkedGenerated = false;
+    for (const core::PlanDay& day : plan.getDays()) {
+        for (const core::PlannedExercise& exercise : day.exercises) {
+            ASSERT_TRUE(exercise.weightKg.has_value());
+            EXPECT_DOUBLE_EQ(*exercise.weightKg, 85.0);
+            checkedGenerated = true;
+        }
+    }
+    EXPECT_TRUE(checkedGenerated);
+
+    const int64_t planId = service->saveGeneratedPlan(
+        *savedProfile, plan, "Weighted Plan", false);
+    ASSERT_GT(planId, 0);
+
+    const auto info = service->getPlan(planId);
+    ASSERT_TRUE(info.has_value());
+    bool checkedSaved = false;
+    for (const PlanDayInfo& day : info->days) {
+        for (const PlanExerciseInfo& exercise : day.exercises) {
+            ASSERT_TRUE(exercise.weightKg.has_value());
+            EXPECT_DOUBLE_EQ(*exercise.weightKg, 85.0);
+            checkedSaved = true;
+        }
+    }
+    EXPECT_TRUE(checkedSaved);
+}
+
 TEST_F(WorkoutServiceTest, UpdatePlanExerciseRejectsInvalidInputAndCanClearWeight) {
     const int64_t userId = service->saveProfile(
         makeProfile("Ivan", core::TrainingGoal::Strength,

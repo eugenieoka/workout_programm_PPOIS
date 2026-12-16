@@ -338,6 +338,95 @@ TEST(PlanGenerator, AppliesGoalPrescriptions) {
     }
 }
 
+TEST(PlanGenerator, CalculatesApproximateWorkingWeightFromOneRepMax) {
+    struct ExpectedWeight {
+        TrainingGoal goal;
+        double weightKg;
+    };
+
+    const std::array<ExpectedWeight, 4> expected{{
+        {TrainingGoal::Strength, 85.0},
+        {TrainingGoal::Hypertrophy, 75.0},
+        {TrainingGoal::WeightLoss, 72.5},
+        {TrainingGoal::Maintenance, 75.0}
+    }};
+
+    const std::vector<Exercise> catalog{
+        makeExercise(1, "Bench Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Horizontal,
+                     ExerciseStructure::Compound)
+    };
+
+    for (const ExpectedWeight& entry : expected) {
+        const UserProfile user =
+            makeUser(entry.goal, TrainingFrequency::Days2)
+                .withEstimated1RM(1, 100.0);
+        const WorkoutPlan plan = PlanGenerator::generate(user, catalog);
+
+        ASSERT_EQ(plan.getDayCount(), 2u);
+        for (const PlanDay& day : plan.getDays()) {
+            ASSERT_FALSE(day.exercises.empty());
+            const PlannedExercise& exercise = day.exercises.front();
+            EXPECT_EQ(exercise.exerciseId, 1);
+            ASSERT_TRUE(exercise.weightKg.has_value());
+            EXPECT_DOUBLE_EQ(*exercise.weightKg, entry.weightKg);
+        }
+    }
+}
+
+TEST(PlanGenerator, WorkingWeightUsesOnlyAvailableOneRepMax) {
+    const UserProfile user =
+        makeUser(TrainingGoal::Hypertrophy, TrainingFrequency::Days2)
+            .withEstimated1RM(1, 100.0);
+    const std::vector<Exercise> catalog{
+        makeExercise(1, "Squat", MuscleGroup::Legs_Quads,
+                     MovementPattern::Squat, ExerciseStructure::Compound),
+        makeExercise(2, "Leg Extension", MuscleGroup::Legs_Quads,
+                     MovementPattern::Other, ExerciseStructure::Isolation)
+    };
+
+    const WorkoutPlan plan = PlanGenerator::generate(user, catalog);
+
+    ASSERT_EQ(plan.getDayCount(), 2u);
+    bool sawWeighted = false;
+    bool sawUnweighted = false;
+    for (const PlanDay& day : plan.getDays()) {
+        ASSERT_EQ(day.exercises.size(), 2u);
+        for (const PlannedExercise& exercise : day.exercises) {
+            if (exercise.exerciseId == 1) {
+                sawWeighted = true;
+                ASSERT_TRUE(exercise.weightKg.has_value());
+                EXPECT_DOUBLE_EQ(*exercise.weightKg, 75.0);
+            } else {
+                sawUnweighted = true;
+                EXPECT_EQ(exercise.exerciseId, 2);
+                EXPECT_FALSE(exercise.weightKg.has_value());
+            }
+        }
+    }
+    EXPECT_TRUE(sawWeighted);
+    EXPECT_TRUE(sawUnweighted);
+}
+
+TEST(PlanGenerator, WorkingWeightUnsetWhenRoundingToZero) {
+    const UserProfile user =
+        makeUser(TrainingGoal::Maintenance, TrainingFrequency::Days2)
+            .withEstimated1RM(1, 0.1);
+    const std::vector<Exercise> catalog{
+        makeExercise(1, "Bench Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Horizontal,
+                     ExerciseStructure::Compound)
+    };
+
+    const WorkoutPlan plan = PlanGenerator::generate(user, catalog);
+
+    ASSERT_EQ(plan.getDayCount(), 2u);
+    for (const PlanDay& day : plan.getDays()) {
+        ASSERT_FALSE(day.exercises.empty());
+        EXPECT_FALSE(day.exercises.front().weightKg.has_value());
+    }
+}
+
 TEST(PlanGenerator, PrefersUnilateralExercises) {
     UserConstraints constraints;
     constraints.userPreferUnilateral = true;

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstddef>
 #include <set>
 #include <string>
@@ -75,6 +76,12 @@ ValidationResult WorkoutPlan::validate() const {
             if (exercise.restSec < kMinRestSec || exercise.restSec > kMaxRestSec) {
                 result.addError("INVALID_REST_SEC",
                                 exerciseLabel + ": RestSec must be between 0 and 3600");
+            }
+            if (exercise.weightKg &&
+                (!std::isfinite(*exercise.weightKg) || *exercise.weightKg < 0.0)) {
+                result.addError("INVALID_WEIGHT_KG",
+                                exerciseLabel +
+                                    ": WeightKg must be finite and non-negative");
             }
         }
     }

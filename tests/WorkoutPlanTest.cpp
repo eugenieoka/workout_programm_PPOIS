@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <stdexcept>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -49,6 +50,27 @@ TEST(WorkoutPlanModel, StoresDaysAndExercises) {
     EXPECT_EQ(days[1].exercises[0].sets, 4);
     EXPECT_EQ(days[1].exercises[0].reps, 5);
     EXPECT_EQ(days[1].exercises[0].restSec, 270);
+    EXPECT_FALSE(days[0].exercises[0].weightKg.has_value());
+}
+
+TEST(WorkoutPlanValidation, AcceptsOptionalNonNegativeWeight) {
+    const WorkoutPlan plan{std::vector<PlanDay>{
+        {0, "Upper A", {{10, 4, 10, 135, 85.0}, {20, 3, 12, 90}}}
+    }};
+
+    EXPECT_TRUE(plan.validate().isValid);
+}
+
+TEST(WorkoutPlanValidation, CollectsWeightErrors) {
+    const WorkoutPlan plan{std::vector<PlanDay>{
+        {0, "Upper A",
+         {{10, 4, 10, 135, -0.1},
+          {20, 3, 12, 90, std::numeric_limits<double>::quiet_NaN()}}}
+    }};
+
+    const ValidationResult result = plan.validate();
+    EXPECT_FALSE(result.isValid);
+    EXPECT_NE(result.toString().find("INVALID_WEIGHT_KG"), std::string::npos);
 }
 
 TEST(WorkoutPlanValidation, EmptyPlanIsValid) {

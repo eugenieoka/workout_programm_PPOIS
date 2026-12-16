@@ -188,6 +188,55 @@ TEST_F(PlanMapperTest, RejectsEmptyPlan) {
         std::invalid_argument);
 }
 
+TEST_F(PlanMapperTest, FromGeneratedPlanPreservesCalculatedWeight) {
+    core::UserProfile profile =
+        makeProfile(core::TrainingGoal::Strength, core::TrainingFrequency::Days3);
+    for (const core::Exercise& exercise : infra::ExerciseRepository(*db).findAll()) {
+        profile = profile.withEstimated1RM(exercise.getId(), 100.0);
+    }
+    const core::WorkoutPlan plan = generate(profile);
+    ASSERT_FALSE(plan.isEmpty());
+
+    const int64_t userId = infra::UserRepository(*db).save(profile);
+    const infra::PlanRecord record = PlanMapper::fromGeneratedPlan(
+        plan, userId, "Weighted Strength", core::TrainingGoal::Strength, 3, false);
+
+    bool checked = false;
+    for (std::size_t dayIndex = 0; dayIndex < record.days.size(); ++dayIndex) {
+        for (std::size_t position = 0;
+             position < record.days[dayIndex].exercises.size(); ++position) {
+            const core::PlannedExercise& source =
+                plan.getDays()[dayIndex].exercises[position];
+            const infra::PlanExerciseRecord& mapped =
+                record.days[dayIndex].exercises[position];
+            ASSERT_TRUE(source.weightKg.has_value());
+            EXPECT_DOUBLE_EQ(*source.weightKg, 85.0);
+            ASSERT_TRUE(mapped.weightKg.has_value());
+            EXPECT_DOUBLE_EQ(*mapped.weightKg, *source.weightKg);
+            checked = true;
+        }
+    }
+    EXPECT_TRUE(checked);
+}
+
+TEST_F(PlanMapperTest, RejectsInvalidWeight) {
+    core::PlanDay day;
+    day.name = "Day A";
+    core::PlannedExercise exercise;
+    exercise.exerciseId = 1;
+    exercise.sets = 3;
+    exercise.reps = 10;
+    exercise.restSec = 60;
+    exercise.weightKg = -0.1;
+    day.exercises.push_back(exercise);
+
+    const core::WorkoutPlan plan({day});
+    EXPECT_THROW(
+        PlanMapper::fromGeneratedPlan(plan, 1, "Invalid Weight",
+                                      core::TrainingGoal::Strength, 1, false),
+        std::invalid_argument);
+}
+
 TEST_F(PlanMapperTest, RejectsInvalidExercise) {
     core::PlanDay day;
     day.name = "Day A";
