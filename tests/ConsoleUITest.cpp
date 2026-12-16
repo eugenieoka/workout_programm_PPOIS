@@ -127,6 +127,18 @@ TEST_F(ConsoleUITest, GeneratesAndSavesPlan) {
     EXPECT_NE(output.find("Специализация: без специализации"), std::string::npos)
         << output;
     EXPECT_NE(output.find("Всё тело А"), std::string::npos) << output;
+    EXPECT_NE(output.find("Разминка (рекомендация):"), std::string::npos)
+        << output;
+    EXPECT_NE(output.find("Заминка (рекомендация):"), std::string::npos)
+        << output;
+    EXPECT_NE(output.find("Динамическая мобилизация: плечи, грудь, спина, "
+                          "бёдра и голеностопы."),
+              std::string::npos)
+        << output;
+    EXPECT_NE(output.find("Статическая растяжка: грудь, спина, плечи, бёдра "
+                          "и икры."),
+              std::string::npos)
+        << output;
 
     const auto plans = service_->listPlans(userId);
     ASSERT_EQ(plans.size(), 1u);
@@ -190,6 +202,10 @@ TEST_F(ConsoleUITest, ViewsActivatesAndDeletesPlan) {
         run("1\n3\n1\n0\n4\n2\n1\n3\n1\n4\n1\nд\n0\n0\n");
     EXPECT_NE(output.find("План активирован"), std::string::npos) << output;
     EXPECT_NE(output.find("План удалён"), std::string::npos) << output;
+    EXPECT_NE(output.find("Разминка (рекомендация):"), std::string::npos)
+        << output;
+    EXPECT_NE(output.find("Заминка (рекомендация):"), std::string::npos)
+        << output;
     EXPECT_FALSE(service_->getPlan(planId).has_value());
 }
 

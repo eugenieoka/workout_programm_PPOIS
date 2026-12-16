@@ -146,6 +146,17 @@ weightKg = round((1RM / (1 + reps / 30)) / 2.5) * 2.5
 unset, keeping older plan JSON compatible. No schema, seed, or repository
 changes are required.
 
+## Warmup and cooldown presentation
+
+The generator still selects only main workout exercises. The console UI adds
+non-persisted warmup and cooldown recommendation blocks to each non-empty day.
+They are derived from the canonical day name (`Full Body`, `Upper`, `Lower`,
+`Push`, `Pull`, `Legs`) and contain light cardio, dynamic mobility, light
+ramp-up sets, and static stretching recommendations.
+
+These blocks are presentation-only: they do not change `WorkoutPlan`, plan
+JSON, `PlanMapper`, or the database. Following them is optional.
+
 ## Future database work
 
 The database owner can later add a `selection_priority` column, migration,
