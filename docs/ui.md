@@ -60,12 +60,17 @@ equipment. Blank body-fat input means unknown. Blank session-limit input means
 no limit.
 
 One-rep maxes are managed from the profiles menu: list current values, set a
-value by exercise ID, or remove a value.
+value by exercise ID or by searching the catalog by name, and remove a value.
+Before entering a new value the UI shows the current 1-RM, or that it is not
+set. Replacing an existing value reports that it was updated; removing an
+unset value reports that no 1-RM is set for that exercise.
 
 ### Exercise catalog
 
 Browse all exercises, search by name, or open an exercise card by ID. The card
 shows description, muscles, equipment, difficulty, instructions, and video URL.
+When a profile is selected, the card also shows that profile's 1-RM for the
+exercise, or `не задан` if no value is stored.
 
 ### Plan generation
 
@@ -115,6 +120,7 @@ keeps the existing database layer unchanged.
 `data/schema.sql` and `data/seed.sql`. It covers menu exit, EOF, invalid input,
 profile creation and editing, one-rep max management, the exercise catalog,
 plan generation/saving, specialization notes, and saved-plan operations.
+One-rep max validation and edge cases are also covered by service tests.
 Exercise editing is covered by service tests; there is no dedicated UI test for
 that flow.
 

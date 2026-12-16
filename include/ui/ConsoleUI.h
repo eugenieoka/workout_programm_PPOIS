@@ -50,6 +50,7 @@ private:
     void deletePlan();
 
     [[nodiscard]] std::optional<core::UserProfile> selectedProfile();
+    [[nodiscard]] std::optional<core::ExerciseId> chooseExerciseId();
     [[nodiscard]] std::map<core::ExerciseId, std::string> exerciseNames();
 
     [[nodiscard]] core::Gender askGender(core::Gender current);

@@ -128,6 +128,8 @@ constexpr std::string_view promptPlanId = "ID плана: ";
 constexpr std::string_view promptDayNumber = "Номер дня: ";
 constexpr std::string_view promptExerciseNumber = "Номер упражнения: ";
 constexpr std::string_view promptExerciseId = "ID упражнения: ";
+constexpr std::string_view promptExerciseIdOrSearch =
+    "ID упражнения (Enter — поиск по названию): ";
 constexpr std::string_view promptPlanName = "Название плана: ";
 constexpr std::string_view promptOneRepMaxKg = "1ПМ, кг: ";
 constexpr std::string_view promptSpecialization =
@@ -159,7 +161,11 @@ constexpr std::string_view profileCreated = "Профиль создан. ID: ";
 constexpr std::string_view profileSaved = "Профиль сохранён.";
 constexpr std::string_view profileSelected = "Выбран профиль: ";
 constexpr std::string_view oneRepMaxSaved = "1ПМ сохранён.";
+constexpr std::string_view oneRepMaxUpdated = "1ПМ обновлён.";
 constexpr std::string_view oneRepMaxRemoved = "1ПМ удалён.";
+constexpr std::string_view oneRepMaxNotSet =
+    "1ПМ для этого упражнения не задан.";
+constexpr std::string_view currentOneRepMaxPrefix = "Текущий 1ПМ: ";
 constexpr std::string_view profileDeleted = "Профиль удалён.";
 constexpr std::string_view planSaved = "План сохранён. ID: ";
 constexpr std::string_view planActivated = "План активирован.";
@@ -1005,20 +1011,54 @@ void ConsoleUI::manageOneRepMaxes() {
             return;
         }
 
-        const int exerciseId = readInt(promptExerciseId, 1, 1000000);
+        const std::optional<core::ExerciseId> exerciseId = chooseExerciseId();
+        if (!exerciseId) {
+            continue;
+        }
+
         const std::optional<core::Exercise> exercise =
-            service_.getExercise(exerciseId);
+            service_.getExercise(*exerciseId);
         if (!exercise) {
             printError(std::string(serviceExerciseNotFound));
             continue;
         }
 
+        const auto existing = maxes.find(*exerciseId);
+        const bool hasValue = existing != maxes.end();
+
         if (choice == 1) {
+            out_ << currentOneRepMaxPrefix;
+            if (hasValue) {
+                out_ << formatDouble(existing->second) << " кг\n";
+            } else {
+                out_ << "не задан\n";
+            }
+
             const double kg = readDouble(promptOneRepMaxKg, 0.1, 1000.0);
-            service_.setOneRepMax(userId, exerciseId, kg);
-            out_ << oneRepMaxSaved << '\n';
+            try {
+                service_.setOneRepMax(userId, *exerciseId, kg);
+            } catch (const app::ServiceError& error) {
+                printServiceError(error);
+                continue;
+            } catch (const std::invalid_argument&) {
+                printError(std::string(serviceInvalidArgument));
+                continue;
+            }
+            out_ << (hasValue ? oneRepMaxUpdated : oneRepMaxSaved) << '\n';
         } else {
-            service_.removeOneRepMax(userId, exerciseId);
+            if (!hasValue) {
+                out_ << oneRepMaxNotSet << '\n';
+                continue;
+            }
+            try {
+                service_.removeOneRepMax(userId, *exerciseId);
+            } catch (const app::ServiceError& error) {
+                printServiceError(error);
+                continue;
+            } catch (const std::invalid_argument&) {
+                printError(std::string(serviceInvalidArgument));
+                continue;
+            }
             out_ << oneRepMaxRemoved << '\n';
         }
     }
@@ -1063,6 +1103,18 @@ void ConsoleUI::showExerciseDetails() {
     }
 
     out_ << formatExerciseDetails(*exercise);
+
+    if (selectedProfileId_) {
+        const std::map<core::ExerciseId, double> maxes =
+            service_.getOneRepMaxes(*selectedProfileId_);
+        const auto it = maxes.find(id);
+        out_ << "  1ПМ: ";
+        if (it != maxes.end()) {
+            out_ << formatDouble(it->second) << " кг\n";
+        } else {
+            out_ << "не задан\n";
+        }
+    }
 }
 
 core::SpecializationFocus ConsoleUI::askSpecializationFocus() {
@@ -1302,6 +1354,42 @@ std::map<core::ExerciseId, std::string> ConsoleUI::exerciseNames() {
         names.emplace(exercise.getId(), exercise.getName());
     }
     return names;
+}
+
+std::optional<core::ExerciseId> ConsoleUI::chooseExerciseId() {
+    while (true) {
+        const std::string line = readLine(promptExerciseIdOrSearch);
+        if (line.empty()) {
+            app::ExerciseFilter filter;
+            filter.nameContains = readLine(promptFilterName);
+            const std::vector<core::Exercise> matches =
+                service_.listExercises(filter);
+            if (matches.empty()) {
+                out_ << nothingFound << '\n';
+                return std::nullopt;
+            }
+            for (const core::Exercise& exercise : matches) {
+                out_ << formatExerciseSummary(exercise) << '\n';
+            }
+            return static_cast<core::ExerciseId>(
+                readInt(promptExerciseId, 1, 1000000));
+        }
+
+        try {
+            std::size_t parsed = 0;
+            const int value = std::stoi(line, &parsed);
+            if (parsed != line.size()) {
+                throw std::invalid_argument("trailing characters");
+            }
+            if (value < 1 || value > 1000000) {
+                out_ << numberOutOfRange << '\n';
+                continue;
+            }
+            return static_cast<core::ExerciseId>(value);
+        } catch (const std::exception&) {
+            out_ << invalidNumber << '\n';
+        }
+    }
 }
 
 core::Gender ConsoleUI::askGender(core::Gender current) {
