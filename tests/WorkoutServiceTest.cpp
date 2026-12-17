@@ -196,7 +196,7 @@ TEST_F(WorkoutServiceTest, OneRepMaxRemoveIsNoOpWhenUnsetAndPreservesOtherValues
 }
 
 TEST_F(WorkoutServiceTest, ExerciseCatalogFilters) {
-    EXPECT_EQ(service->listExercises().size(), 27u);
+    EXPECT_EQ(service->listExercises().size(), 36u);
 
     ExerciseFilter squatFilter;
     squatFilter.nameContains = "squat";

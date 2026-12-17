@@ -1,5 +1,6 @@
 #include "core/Exercise.h"
 #include "core/PlanGenerator.h"
+#include "core/Specialization.h"
 #include "core/User.h"
 #include "core/WorkoutPlan.h"
 
@@ -41,7 +42,7 @@ Exercise makeExercise(ExerciseId id,
                       int setDurationSec = 60,
                       Equipment requiredEquipment = Equipment::None,
                       bool axialLoading = false,
-                      std::optional<uint8_t> selectionPriority = std::nullopt) {
+                      int selectionPriority = 50) {
     const PurposeType purpose = structure == ExerciseStructure::Compound
                                     ? PurposeType::Main
                                     : PurposeType::Accessory;
@@ -67,9 +68,9 @@ Exercise makeExercise(ExerciseId id,
                                      false,
                                      false,
                                      unilateral,
-                                      std::nullopt,
-                                      std::nullopt,
-                                      selectionPriority);
+                                     std::nullopt,
+                                     std::nullopt,
+                                     selectionPriority);
     EXPECT_TRUE(exercise.has_value());
     return *exercise;
 }
@@ -454,6 +455,61 @@ TEST(PlanGenerator, PrefersUnilateralExercises) {
     }
 }
 
+TEST(PlanGenerator, PrefersHigherSelectionPriority) {
+    const UserProfile user =
+        makeUser(TrainingGoal::Hypertrophy, TrainingFrequency::Days2);
+
+    const std::vector<Exercise> catalog{
+        makeExercise(1, "Low Priority Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Vertical,
+                     ExerciseStructure::Compound, false, 60,
+                     Equipment::None, false, 60),
+        makeExercise(2, "High Priority Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Horizontal,
+                     ExerciseStructure::Compound, false, 60,
+                     Equipment::None, false, 90)
+    };
+
+    const WorkoutPlan plan = PlanGenerator::generate(user, catalog);
+
+    ASSERT_EQ(plan.getDayCount(), 2u);
+    for (const PlanDay& day : plan.getDays()) {
+        ASSERT_EQ(day.exercises.size(), 2u);
+        EXPECT_EQ(day.exercises[0].exerciseId, 2);
+        EXPECT_EQ(day.exercises[1].exerciseId, 1);
+    }
+}
+
+TEST(PlanGenerator, SelectsHighestPriorityExerciseWhenTimeIsLimited) {
+    UserConstraints constraints;
+    constraints.maxSessionMinutes = 23;
+
+    const UserProfile user =
+        makeUser(TrainingGoal::Strength, TrainingFrequency::Days2, constraints);
+
+    const std::vector<Exercise> catalog{
+        makeExercise(1, "Low Priority Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Vertical,
+                     ExerciseStructure::Compound, false, 60,
+                     Equipment::None, false, 60),
+        makeExercise(2, "High Priority Press", MuscleGroup::Chest_Upper,
+                     MovementPattern::Push_Horizontal,
+                     ExerciseStructure::Compound, false, 60,
+                     Equipment::None, false, 90)
+    };
+
+    const WorkoutPlan plan = PlanGenerator::generate(user, catalog);
+
+    ASSERT_EQ(plan.getDayCount(), 2u);
+    ASSERT_EQ(plan.getDays()[0].exercises.size(), 1u);
+    EXPECT_EQ(plan.getDays()[0].exercises[0].exerciseId, 2);
+
+    // A Main compound lift may repeat across days, so the high-priority
+    // exercise is selected again instead of the low-priority fallback.
+    ASSERT_EQ(plan.getDays()[1].exercises.size(), 1u);
+    EXPECT_EQ(plan.getDays()[1].exercises[0].exerciseId, 2);
+}
+
 TEST(PlanGenerator, IgnoresNonPositiveExerciseIds) {
     const UserProfile user =
         makeUser(TrainingGoal::Hypertrophy, TrainingFrequency::Days2);
@@ -477,31 +533,6 @@ TEST(PlanGenerator, IgnoresNonPositiveExerciseIds) {
         for (const PlannedExercise& exercise : day.exercises) {
             EXPECT_EQ(exercise.exerciseId, 1);
         }
-    }
-}
-
-TEST(PlanGenerator, StoredSelectionPriorityOverridesHeuristic) {
-    const UserProfile user =
-        makeUser(TrainingGoal::Hypertrophy, TrainingFrequency::Days2);
-
-    const std::vector<Exercise> catalog{
-        makeExercise(1, "Lower Priority Press", MuscleGroup::Chest_Upper,
-                     MovementPattern::Push_Horizontal,
-                     ExerciseStructure::Compound, false, 60,
-                     Equipment::None, false, 10),
-        makeExercise(2, "Higher Priority Press", MuscleGroup::Chest_Upper,
-                     MovementPattern::Push_Vertical,
-                     ExerciseStructure::Compound, false, 60,
-                     Equipment::None, false, 90)
-    };
-
-    const WorkoutPlan plan = PlanGenerator::generate(user, catalog);
-
-    ASSERT_EQ(plan.getDayCount(), 2u);
-    for (const PlanDay& day : plan.getDays()) {
-        ASSERT_EQ(day.exercises.size(), 2u);
-        EXPECT_EQ(day.exercises[0].exerciseId, 2);
-        EXPECT_EQ(day.exercises[1].exerciseId, 1);
     }
 }
 
@@ -552,8 +583,7 @@ TEST(PlanGenerator, SpecializationAddsFocusExerciseOnFocusDay) {
                      ExerciseStructure::Compound)
     };
 
-    const WorkoutPlan withoutFocus =
-        PlanGenerator::generate(user, catalog);
+    const WorkoutPlan withoutFocus = PlanGenerator::generate(user, catalog);
     const WorkoutPlan withFocus =
         PlanGenerator::generate(user, catalog, SpecializationFocus::Chest);
 
@@ -591,8 +621,7 @@ TEST(PlanGenerator, SpecializationOutsideTargetDoesNotChangePushDay) {
                      ExerciseStructure::Isolation)
     };
 
-    const WorkoutPlan withoutFocus =
-        PlanGenerator::generate(user, catalog);
+    const WorkoutPlan withoutFocus = PlanGenerator::generate(user, catalog);
     const WorkoutPlan withCoreFocus =
         PlanGenerator::generate(user, catalog, SpecializationFocus::Core);
 
@@ -625,6 +654,7 @@ TEST(SpecializationFocus, MapsToMajorMuscleGroups) {
     EXPECT_EQ(toMajorGroup(SpecializationFocus::Core),
               MajorMuscleGroup::Core);
     EXPECT_STREQ(toString(SpecializationFocus::Chest), "Chest");
+    EXPECT_STREQ(toString(SpecializationFocus::None), "None");
 }
 
 TEST(PlanGenerator, IsDeterministic) {

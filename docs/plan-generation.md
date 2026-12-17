@@ -1,101 +1,76 @@
 # Plan generation
 
-`core::PlanGenerator` builds a deterministic weekly plan from a user profile
-and an exercise catalog. Generation is database-free: it consumes the catalog
-already loaded by the service layer and does not read files or SQL.
+`workout::core::PlanGenerator` builds a deterministic weekly plan from a user
+profile and the exercise catalog. The same input always produces the same plan.
 
-## Inputs and split
+```cpp
+workout::core::WorkoutPlan plan =
+    workout::core::PlanGenerator::generate(user, catalog, focus);
+```
 
-The generator uses:
+`focus` is optional and defaults to `SpecializationFocus::None`.
 
-- training goal for sets, reps, and rest;
-- training frequency for the day count and split;
-- user constraints for compatibility filtering;
-- optional `SpecializationFocus` for extra focus volume;
-- estimated 1RM values from the user profile for approximate working weights.
+## Inputs
+
+- **Goal** sets sets, reps and rest.
+- **Frequency** sets the day count and the split.
+- **Constraints** filter exercises and may cap the session length.
+- **Catalog** supplies eligible exercises; the stored
+  `selection_priority` is used for ranking.
+- **Estimated 1RM** values from the user profile provide approximate working
+  weights when available.
 
 The current split is:
 
 | Frequency | Days |
-|-----------|------|
+|---|---|
 | 2 | Full Body A/B |
 | 3 | Full Body A/B/C |
 | 4 | Upper A, Lower A, Upper B, Lower B |
 | 5 | Push, Pull, Legs, Upper, Lower |
 | 6 | Push A, Pull A, Legs A, Push B, Pull B, Legs B |
 
-Each day has a target major-muscle-group list. For example, Push targets
-Chest, Shoulders, and Arms; Lower targets Legs and Core.
+Each day has a list of target major muscle groups. Push targets Chest,
+Shoulders and Arms; Pull targets Back and Arms; Lower targets Legs and Core.
 
-## Exercise eligibility
+## Eligibility
 
 An exercise is eligible when:
 
-- its ID is positive;
-- its kind is Resistance or Olympic;
-- it is not a Warmup exercise;
-- it satisfies the user's equipment and health constraints.
+- its id is positive;
+- its kind is `Resistance` or `Olympic`;
+- its purpose is not `Warmup`;
+- it is compatible with the user constraints.
 
-## Selection priority bridge
+If no exercise is eligible, `generate` returns an empty plan.
 
-Every `ExerciseData` may contain an optional `selectionPriority` in the range
-0–100. This is a bridge for a future database column:
+## Exercise ranking
 
-- when a stored priority is present, it wins;
-- otherwise the generator computes a deterministic fallback.
+Eligible exercises are sorted once, then reused for every day. The comparison
+order is:
 
-The fallback is:
+1. compound before isolation;
+2. the user's unilateral preference (`unilateralPenalty`);
+3. role: `Main` → `Accessory` → `Corrective` → `Conditioning`;
+4. higher `selection_priority`;
+5. lower difficulty;
+6. lower id;
+7. name (deterministic tie-break).
 
-```text
-priority =
-    purpose base
-    + 30 if structure is Compound
-    + 20 if isPowerliftingLift
-    - 5 * difficulty
-```
+## Day composition
 
-Purpose base values:
-
-| Purpose | Base |
-|---------|------|
-| Main | 100 |
-| Accessory | 60 |
-| Corrective | 20 |
-| Conditioning | 0 |
-| Warmup | -100 |
-
-The computed value is clamped to 0–100. Examples:
-
-- Main + Compound + powerlifting + difficulty 3 → 100
-- Accessory + Isolation + difficulty 3 → 45
-- Warmup + Compound + difficulty 1 → 0
-
-The JSON representation includes `SelectionPriority` as a number or `null`.
-No schema, seed, or repository changes are required for this stage.
-
-## Ordering rules
-
-Candidate exercises are ordered by:
-
-1. effective selection priority, descending;
-2. structure, Compound before Isolation;
-3. non-preferred unilateral penalty, ascending;
-4. purpose rank, Main → Accessory → Corrective → Conditioning → Warmup;
-5. difficulty, ascending;
-6. exercise ID, then name, for deterministic ties.
-
-## Week and day policies
-
-- Main Compound lifts may repeat across days. This keeps primary movements in
-  full-body splits instead of replacing them with bodyweight fallbacks too
-  early.
-- Other exercises are preferred fresh during normal selection; if the catalog
-  has no fresh eligible option, the generator may fall back to a previously
-  used exercise.
-- Within one day, the same non-`Other` movement pattern is not repeated.
-  `MovementPattern::Other` is exempt because it groups unrelated isolation
-  exercises.
-- A day never exceeds six exercises or the configured session limit.
+1. For each target group in order, pick the best remaining exercise for that
+   group, unless the day or session limit is reached.
+2. Fill the remaining slots with any exercise for the day's target groups.
+3. A day never exceeds six exercises or the configured session limit.
+   `maxSessionMinutes` defaults to 90.
+4. An exercise is normally used at most once per week. A `Main` compound lift
+   may repeat across days so full-body and upper/lower splits keep their
+   primary movements.
+5. A day does not repeat a movement pattern, except for `Other` and except for
+   the specialization pick. This keeps the day varied.
+6. Generated days use zero-based `dayIndex` values that match the database
+   and service contracts.
 
 ## Specialization focus
 
@@ -105,21 +80,20 @@ Candidate exercises are ordered by:
 None, Chest, Back, Legs, Shoulders, Arms, Core
 ```
 
-It maps directly to `MajorMuscleGroup`. Focus behavior is intentionally light:
+It maps directly to `MajorMuscleGroup`. Focus behaviour is deliberately light:
 
-1. On days where the focus group is already in `targetsFor(dayType)`, that
-   target is evaluated first.
-2. After normal target selection, the generator adds one extra exercise for the
-   focus group when the day and session limits allow it.
-3. On a focus day, focus-group exercises are sorted before non-focus
-   exercises.
+1. On days where the focus group is already in the day's targets, that group
+   is evaluated first.
+2. After normal selection, the generator adds one extra exercise for the focus
+   group when the day and session limits allow it.
+3. On a focus day, focus-group exercises are sorted before other exercises.
 4. The extra pick may repeat a movement pattern already present in the day.
 
-If the focus group is not part of a day's target list, that day is unchanged.
-Specialization does not replace the goal-based split.
+If the focus group is not part of a day's targets, that day is unchanged.
+Specialization does not replace the goal-based split and is not stored
+structurally in `WorkoutPlan`; it is an input to generation only.
 
-Specialization is not stored structurally in `WorkoutPlan`. The console UI
-passes a Russian note such as `Специализация: грудь` through
+The console UI passes a Russian note such as `Специализация: грудь` through
 `WorkoutService::saveGeneratedPlan` to `PlanMapper::fromGeneratedPlan`, which
 persists it in the existing `workout_plans.notes` column.
 
@@ -156,10 +130,3 @@ ramp-up sets, and static stretching recommendations.
 
 These blocks are presentation-only: they do not change `WorkoutPlan`, plan
 JSON, `PlanMapper`, or the database. Following them is optional.
-
-## Future database work
-
-The database owner can later add a `selection_priority` column, migration,
-repository mapping, and seed values without changing the generator API. Once
-the repository fills `ExerciseData::selectionPriority`, stored values replace
-the computed fallback automatically.

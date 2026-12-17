@@ -2,6 +2,7 @@
 
 #include "app/DatabaseInitializer.h"
 #include "db/Database.h"
+#include "db/DatabaseInitializer.h"
 #include "db/ExerciseRepository.h"
 
 #include <chrono>
@@ -47,24 +48,25 @@ TEST(DatabaseInitializerTest, InitializesFileDatabaseAndIsIdempotent) {
         initializer.initialize();
 
         infra::Database& db = initializer.database();
-        EXPECT_EQ(infra::ExerciseRepository(db).findAll().size(), 27u);
+        EXPECT_EQ(infra::ExerciseRepository(db).findAll().size(), 36u);
 
         infra::Statement version(db.getRawConnection(), "PRAGMA user_version;");
         ASSERT_TRUE(version.step());
-        EXPECT_EQ(version.columnInt(0), 1);
+        EXPECT_EQ(version.columnInt(0),
+                  infra::DatabaseInitializer::kCurrentSchemaVersion);
     }
 
     {
         DatabaseInitializer initializer(dbPath, WORKOUT_DATA_DIR);
         initializer.initialize();
-        EXPECT_EQ(infra::ExerciseRepository(initializer.database()).findAll().size(), 27u);
+        EXPECT_EQ(infra::ExerciseRepository(initializer.database()).findAll().size(), 36u);
     }
 }
 
 TEST(DatabaseInitializerTest, InitializesInMemoryDatabase) {
     DatabaseInitializer initializer(":memory:", WORKOUT_DATA_DIR);
     initializer.initialize();
-    EXPECT_EQ(infra::ExerciseRepository(initializer.database()).findAll().size(), 27u);
+    EXPECT_EQ(infra::ExerciseRepository(initializer.database()).findAll().size(), 36u);
 }
 
 TEST(DatabaseInitializerTest, RejectsUnsupportedSchemaVersion) {

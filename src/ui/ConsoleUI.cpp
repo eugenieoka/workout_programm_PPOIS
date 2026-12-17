@@ -219,7 +219,7 @@ struct ExerciseLocalization {
     std::string_view aliases;
 };
 
-constexpr std::array<ExerciseLocalization, 27> kExerciseLocalizations{{
+constexpr std::array<ExerciseLocalization, 36> kExerciseLocalizations{{
     {"Barbell Back Squat", "Приседания со штангой",
      "присед приседания штанга квадрицепсы"},
     {"Overhead Press", "Жим над головой",
@@ -257,6 +257,24 @@ constexpr std::array<ExerciseLocalization, 27> kExerciseLocalizations{{
      "трицепс разгибание рук блок"},
     {"Treadmill Run", "Бег на дорожке", "бег дорожка кардио"},
     {"Rowing Machine", "Гребной тренажёр", "гребля тренажер кардио"},
+    {"Dumbbell Bench Press", "Жим гантелей лёжа",
+     "жим гантели лежа грудь"},
+    {"Incline Dumbbell Press", "Жим гантелей на наклонной скамье",
+     "жим гантели наклонная скамья грудь"},
+    {"Dumbbell Shoulder Press", "Жим гантелей стоя",
+     "жим гантели плечи дельты"},
+    {"Machine Chest Press", "Жим в тренажёре на грудь",
+     "жим тренажер грудь"},
+    {"Cable Fly", "Сведения в кроссовере",
+     "сведения блок кроссовер грудь"},
+    {"Chin-up", "Подтягивания обратным хватом",
+     "подтягивание обратный хват бицепс спина"},
+    {"Goblet Squat", "Приседания гоблет",
+     "гоблет присед гантель квадрицепсы"},
+    {"Barbell Hip Thrust", "Ягодичный мост со штангой",
+     "ягодичный мост штанга ягодицы"},
+    {"Incline Barbell Bench Press", "Жим штанги лёжа на наклонной скамье",
+     "жим штанга наклонная скамья грудь"},
 }};
 
 struct DayLocalization {

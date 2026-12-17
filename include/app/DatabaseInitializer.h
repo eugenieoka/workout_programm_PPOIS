@@ -8,18 +8,19 @@
 namespace workout::app {
 
 /**
- * @brief Opens the database and applies the existing schema/seed when needed.
+ * @brief Opens the database and applies schema migrations and seed data.
  *
- * Both paths are injected by the caller. This class never hardcodes
- * ~/.workout and never changes the schema or seed files.
+ * Both paths are injected by the caller. This class creates the parent
+ * directory, opens the database, and delegates schema/seed initialization to
+ * infra::DatabaseInitializer. It never hardcodes ~/.workout.
  */
 class DatabaseInitializer {
 public:
     DatabaseInitializer(std::string dbPath, std::string dataDir);
 
     /**
-     * @brief Create the parent directory, open the DB, and load schema/seed
-     *        when user_version is 0.
+     * @brief Create the parent directory, open the DB, and apply migrations
+     *        and seed data.
      *
      * @throws std::runtime_error if files are missing or the schema version is
      *         unsupported.
@@ -29,7 +30,6 @@ public:
     [[nodiscard]] infra::Database& database();
 
 private:
-    [[nodiscard]] static int readUserVersion(infra::Database& db);
     void ensureParentDirectory() const;
 
     std::string dbPath_;

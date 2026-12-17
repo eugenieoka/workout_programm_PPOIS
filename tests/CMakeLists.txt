@@ -28,7 +28,9 @@ target_link_libraries(workout_db_tests
 )
 
 target_compile_definitions(workout_db_tests
-    PRIVATE WORKOUT_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
+    PRIVATE
+        WORKOUT_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
+        WORKOUT_FIXTURES_DIR="${CMAKE_SOURCE_DIR}/tests/fixtures"
 )
 
 gtest_discover_tests(workout_db_tests)

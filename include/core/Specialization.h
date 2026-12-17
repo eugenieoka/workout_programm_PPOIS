@@ -11,7 +11,8 @@ namespace workout::core {
  * @brief Optional focus for a generated workout plan.
  *
  * The focus adds volume for one major muscle group without replacing the
- * normal goal-based split. Russian labels belong to the presentation layer.
+ * normal goal-based split. Presentation layers map the value to their own
+ * labels.
  */
 enum class SpecializationFocus : uint8_t {
     None = 0,

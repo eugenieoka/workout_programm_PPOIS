@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include "TestHelpers.h"
+#include "db/DatabaseInitializer.h"
 #include "db/ExerciseRepository.h"
 #include "db/PlanRepository.h"
 #include "db/UserRepository.h"
@@ -15,8 +17,20 @@
 #define WORKOUT_DATA_DIR "."
 #endif
 
+#ifndef WORKOUT_FIXTURES_DIR
+#define WORKOUT_FIXTURES_DIR "."
+#endif
+
 namespace workout::infra {
 namespace {
+
+int schemaVersion(Database& db) {
+    Statement stmt(db.getRawConnection(), "PRAGMA user_version;");
+    if (!stmt.step()) {
+        throw std::runtime_error("Failed to read PRAGMA user_version");
+    }
+    return stmt.columnInt(0);
+}
 
 class DatabaseTest : public ::testing::Test {
 protected:
@@ -53,19 +67,33 @@ TEST_F(DatabaseTest, SchemaAndSeedAreLoaded) {
     ExerciseRepository repo(*db);
 
     const auto exercises = repo.findAll();
-    ASSERT_EQ(exercises.size(), 27u);
+    ASSERT_EQ(exercises.size(), 36u);
 
     const auto bench = repo.findByName("Bench Press");
     ASSERT_TRUE(bench.has_value());
     EXPECT_EQ(bench->getPrimaryMuscle(), core::MuscleGroup::Chest_Upper);
     EXPECT_EQ(bench->getRequiredEquipment(),
               core::Equipment::Barbell | core::Equipment::Bench);
+    EXPECT_EQ(bench->getSelectionPriority(), 100);
 
     const auto squat = repo.findById(1);
     ASSERT_TRUE(squat.has_value());
     EXPECT_TRUE(squat->hasAxialLoading());
     EXPECT_TRUE(squat->hasDeepKneeFlexion());
     EXPECT_EQ(squat->getSecondaryMuscles().size(), 3u);
+    EXPECT_EQ(squat->getSelectionPriority(), 100);
+
+    const auto goblet = repo.findById(34);
+    ASSERT_TRUE(goblet.has_value());
+    EXPECT_EQ(goblet->getName(), "Goblet Squat");
+    EXPECT_EQ(goblet->getRequiredEquipment(), core::Equipment::Dumbbells);
+    EXPECT_EQ(goblet->getOptionalEquipment(), core::Equipment::Kettlebells);
+    EXPECT_TRUE(goblet->hasDeepKneeFlexion());
+    EXPECT_EQ(goblet->getSelectionPriority(), 70);
+
+    const auto incline = repo.findByName("Incline Barbell Bench Press");
+    ASSERT_TRUE(incline.has_value());
+    EXPECT_EQ(incline->getSelectionPriority(), 95);
 }
 
 TEST_F(DatabaseTest, UserRoundTrip) {
@@ -296,6 +324,76 @@ TEST_F(DatabaseTest, FindCompatibleFiltersInSql) {
     const auto bodyweight = names(bodyweightOnly);
     EXPECT_TRUE(contains(bodyweight, "Push-up"));
     EXPECT_FALSE(contains(bodyweight, "Overhead Press"));
+}
+
+TEST_F(DatabaseTest, ExerciseSelectionPriorityRoundTrip) {
+    ExerciseRepository repo(*db);
+
+    auto data = test::validExerciseData(200);
+    data.name = "Priority Test Exercise";
+    data.selectionPriority = 73;
+
+    const auto created = test::createExercise(data);
+    ASSERT_TRUE(created.has_value());
+    repo.save(*created);
+    EXPECT_EQ(repo.findById(200)->getSelectionPriority(), 73);
+
+    data.selectionPriority = 15;
+    const auto updated = test::createExercise(data);
+    ASSERT_TRUE(updated.has_value());
+    repo.save(*updated);
+    EXPECT_EQ(repo.findById(200)->getSelectionPriority(), 15);
+}
+
+TEST(DatabaseInitializerTest, CreatesSchemaVersionTwoForFreshDatabase) {
+    Database db(":memory:");
+    DatabaseInitializer(db, WORKOUT_DATA_DIR).initialize();
+
+    EXPECT_EQ(schemaVersion(db), DatabaseInitializer::kCurrentSchemaVersion);
+    ExerciseRepository repo(db);
+    ASSERT_EQ(repo.findAll().size(), 36u);
+    EXPECT_EQ(repo.findById(36)->getSelectionPriority(), 95);
+}
+
+TEST(DatabaseInitializerTest, MigratesVersionOneDatabase) {
+    Database db(":memory:");
+    db.executeFile(std::string(WORKOUT_FIXTURES_DIR) + "/schema_v1.sql");
+
+    // A row that already existed before the migration must keep its data.
+    db.execute("INSERT INTO exercises (id, name) VALUES (1, 'Legacy Squat');");
+
+    DatabaseInitializer(db, WORKOUT_DATA_DIR).initialize();
+
+    EXPECT_EQ(schemaVersion(db), 2);
+    ExerciseRepository repo(db);
+    ASSERT_EQ(repo.findAll().size(), 36u);
+
+    const auto legacy = repo.findById(1);
+    ASSERT_TRUE(legacy.has_value());
+    EXPECT_EQ(legacy->getName(), "Legacy Squat");
+    EXPECT_EQ(legacy->getSelectionPriority(), 100);
+
+    const auto goblet = repo.findById(34);
+    ASSERT_TRUE(goblet.has_value());
+    EXPECT_EQ(goblet->getName(), "Goblet Squat");
+}
+
+TEST(DatabaseInitializerTest, IsIdempotent) {
+    Database db(":memory:");
+    DatabaseInitializer initializer(db, WORKOUT_DATA_DIR);
+    initializer.initialize();
+    initializer.initialize();
+
+    ExerciseRepository repo(db);
+    EXPECT_EQ(repo.findAll().size(), 36u);
+}
+
+TEST(DatabaseInitializerTest, RejectsNewerSchemaVersion) {
+    Database db(":memory:");
+    db.execute("PRAGMA user_version = 99;");
+
+    EXPECT_THROW(DatabaseInitializer(db, WORKOUT_DATA_DIR).initialize(),
+                 std::runtime_error);
 }
 
 } // namespace

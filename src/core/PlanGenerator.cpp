@@ -166,14 +166,14 @@ struct Prescription {
 }
 
 [[nodiscard]] bool canRepeatAcrossWeek(const Exercise& exercise,
-                                      const std::set<ExerciseId>& weekUsed,
-                                      bool allowWeekUsed) noexcept {
+                                       const std::set<ExerciseId>& weekUsed,
+                                       bool allowWeekUsed) noexcept {
     if (allowWeekUsed || weekUsed.count(exercise.getId()) == 0) {
         return true;
     }
 
-    // Main compound lifts are allowed to repeat across full-body days so the
-    // generator does not replace them with bodyweight fallbacks too early.
+    // Main compound lifts may repeat across days so full-body splits keep
+    // their primary movements instead of falling back too early.
     return exercise.getPurposeType() == PurposeType::Main &&
            exercise.getStructure() == ExerciseStructure::Compound;
 }
@@ -192,10 +192,6 @@ struct Prescription {
 [[nodiscard]] bool isBetter(const Exercise& lhs,
                             const Exercise& rhs,
                             const UserConstraints& constraints) noexcept {
-    if (lhs.getSelectionPriority() != rhs.getSelectionPriority()) {
-        return lhs.getSelectionPriority() > rhs.getSelectionPriority();
-    }
-
     if (lhs.getStructure() != rhs.getStructure()) {
         return lhs.getStructure() < rhs.getStructure();
     }
@@ -206,6 +202,11 @@ struct Prescription {
 
     if (purposeRank(lhs.getPurposeType()) != purposeRank(rhs.getPurposeType())) {
         return purposeRank(lhs.getPurposeType()) < purposeRank(rhs.getPurposeType());
+    }
+
+    // Higher stored priority wins among exercises with the same structure and role.
+    if (lhs.getSelectionPriority() != rhs.getSelectionPriority()) {
+        return lhs.getSelectionPriority() > rhs.getSelectionPriority();
     }
 
     if (lhs.getDifficulty() != rhs.getDifficulty()) {
@@ -370,9 +371,9 @@ struct Prescription {
         add(exercise);
     }
 
-    // A specialization day receives one extra focus exercise when the session
-    // limit allows it. The extra pick may repeat a movement pattern that is
-    // already present in the normal day.
+    // A specialization day receives one extra focus exercise when the day and
+    // session limits allow it. The extra pick may repeat a movement pattern
+    // that is already present in the day.
     if (focusIsTarget && selected.size() < kMaxExercisesPerDay) {
         if (const Exercise* exercise =
                 pick(*focusGroup, /*allowWeekUsed=*/true,

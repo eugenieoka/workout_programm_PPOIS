@@ -16,12 +16,12 @@ constexpr std::string_view kHelpText = R"(Планировщик трениро�
 
 Параметры:
   --db <path>        путь к файлу базы данных
-  --data-dir <path>  каталог с schema.sql и seed.sql
+  --data-dir <path>  каталог с schema.sql, seed.sql и migrations
   --help             показать эту справку
 
 Переменные окружения:
   WORKOUT_DB         путь к базе данных
-  WORKOUT_DATA_DIR   каталог с schema.sql и seed.sql
+  WORKOUT_DATA_DIR   каталог с schema.sql, seed.sql и migrations
 )";
 
 constexpr std::string_view kErrorPrefix = "Ошибка: ";

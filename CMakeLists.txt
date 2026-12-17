@@ -56,6 +56,7 @@ target_link_libraries(workout_core
 
 add_library(workout_db STATIC
     src/db/Database.cpp
+    src/db/DatabaseInitializer.cpp
     src/db/UserRepository.cpp
     src/db/ExerciseRepository.cpp
     src/db/PlanRepository.cpp

@@ -25,20 +25,11 @@ constexpr std::size_t kMaxVideoUrlLength = 500;
 
 constexpr uint8_t kMinDifficulty = 1;
 constexpr uint8_t kMaxDifficulty = 5;
-constexpr uint8_t kMinSelectionPriority = 0;
-constexpr uint8_t kMaxSelectionPriority = 100;
 constexpr double kMaxMet = 30.0;
 constexpr int kMinSetDurationSec = 5;
 constexpr int kMaxSetDurationSec = 1800;
-
-constexpr int kPriorityMain = 100;
-constexpr int kPriorityAccessory = 60;
-constexpr int kPriorityCorrective = 20;
-constexpr int kPriorityConditioning = 0;
-constexpr int kPriorityWarmup = -100;
-constexpr int kCompoundPriorityBonus = 30;
-constexpr int kPowerliftingPriorityBonus = 20;
-constexpr int kDifficultyPriorityPenalty = 5;
+constexpr int kMinSelectionPriority = 0;
+constexpr int kMaxSelectionPriority = 100;
 
 constexpr int kNonPreferredUnilateralPenalty = 10;
 
@@ -183,12 +174,6 @@ std::string validateExerciseData(const ExerciseData& data) {
         addError("Difficulty must be between 1 and 5");
     }
 
-    if (data.selectionPriority &&
-        (*data.selectionPriority < kMinSelectionPriority ||
-         *data.selectionPriority > kMaxSelectionPriority)) {
-        addError("Selection priority must be between 0 and 100");
-    }
-
     if (!std::isfinite(data.met) || data.met < 0.0 || data.met > kMaxMet) {
         addError("MET must be finite and between 0 and 30");
     }
@@ -196,6 +181,11 @@ std::string validateExerciseData(const ExerciseData& data) {
     if (data.estimatedSetDurationSec < kMinSetDurationSec ||
         data.estimatedSetDurationSec > kMaxSetDurationSec) {
         addError("Estimated set duration must be between 5 and 1800 seconds");
+    }
+
+    if (data.selectionPriority < kMinSelectionPriority ||
+        data.selectionPriority > kMaxSelectionPriority) {
+        addError("Selection priority must be between 0 and 100");
     }
 
     if (data.regressionId && *data.regressionId <= 0) {
@@ -312,7 +302,7 @@ std::optional<Exercise> Exercise::create(
     bool isUnilateral,
     std::optional<ExerciseId> regressionId,
     std::optional<ExerciseId> progressionId,
-    std::optional<uint8_t> selectionPriority) {
+    int selectionPriority) {
     ExerciseData data;
     data.id = id;
     data.name = std::move(name);
@@ -370,7 +360,6 @@ Exercise::Exercise(const ExerciseData& data)
       difficulty_(data.difficulty),
       met_(data.met),
       estimatedSetDurationSec_(data.estimatedSetDurationSec),
-      selectionPriority_(data.selectionPriority),
       instructions_(data.instructions),
       videoUrl_(data.videoUrl),
       isPowerliftingLift_(data.isPowerliftingLift),
@@ -380,48 +369,8 @@ Exercise::Exercise(const ExerciseData& data)
       deepKneeFlexion_(data.deepKneeFlexion),
       isUnilateral_(data.isUnilateral),
       regressionId_(data.regressionId),
-      progressionId_(data.progressionId) {}
-
-uint8_t Exercise::getSelectionPriority() const noexcept {
-    if (selectionPriority_) {
-        return *selectionPriority_;
-    }
-
-    int priority = 0;
-    switch (purposeType_) {
-        case PurposeType::Main:
-            priority = kPriorityMain;
-            break;
-        case PurposeType::Accessory:
-            priority = kPriorityAccessory;
-            break;
-        case PurposeType::Corrective:
-            priority = kPriorityCorrective;
-            break;
-        case PurposeType::Conditioning:
-            priority = kPriorityConditioning;
-            break;
-        case PurposeType::Warmup:
-            priority = kPriorityWarmup;
-            break;
-    }
-
-    if (structure_ == ExerciseStructure::Compound) {
-        priority += kCompoundPriorityBonus;
-    }
-    if (isPowerliftingLift_) {
-        priority += kPowerliftingPriorityBonus;
-    }
-    priority -= static_cast<int>(difficulty_) * kDifficultyPriorityPenalty;
-
-    if (priority < 0) {
-        return kMinSelectionPriority;
-    }
-    if (priority > kMaxSelectionPriority) {
-        return kMaxSelectionPriority;
-    }
-    return static_cast<uint8_t>(priority);
-}
+      progressionId_(data.progressionId),
+      selectionPriority_(data.selectionPriority) {}
 
 bool Exercise::isCompatibleWith(const UserConstraints& constraints) const noexcept {
     if (!hasEquipment(constraints.availableEquipment, requiredEquipment_)) {

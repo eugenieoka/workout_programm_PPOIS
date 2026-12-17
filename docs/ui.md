@@ -16,6 +16,9 @@ values remain English.
   formatting. Console-specific code stays in this single translation unit.
 - `src/main.cpp` — parses `AppOptions`, initializes the database, and passes
   `std::cin` / `std::cout` to `ConsoleUI`.
+- `src/app/DatabaseInitializer.cpp` — creates the database parent directory,
+  opens SQLite, and delegates schema migrations and seed loading to
+  `infra::DatabaseInitializer`.
 
 `WorkoutService` never reads stdin, writes stdout, or formats Russian text. A
 future iOS client can reuse the same service and map `ServiceError::code()` to
@@ -39,8 +42,9 @@ Optional paths:
 ```
 
 Environment variables `WORKOUT_DB` and `WORKOUT_DATA_DIR` are also supported.
-The default database is `~/.workout/workout.db`; the schema and seed files are
-loaded from the configured data directory on first run.
+The default database is `~/.workout/workout.db`; on startup the application
+creates the database or migrates an older schema to the current version, then
+loads the seed from the configured data directory.
 
 ## Menus
 

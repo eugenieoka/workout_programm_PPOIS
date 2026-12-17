@@ -30,4 +30,5 @@ See [docs/ui.md](docs/ui.md) for the menu map, architecture, and test coverage,
 and [docs/plan-generation.md](docs/plan-generation.md) for plan selection
 priority and specialization behavior.
 The default database is `~/.workout/workout.db`; `--db`, `--data-dir`,
-`WORKOUT_DB`, and `WORKOUT_DATA_DIR` are supported.
+`WORKOUT_DB`, and `WORKOUT_DATA_DIR` are supported. Existing databases are
+migrated to the current schema version automatically on startup.
