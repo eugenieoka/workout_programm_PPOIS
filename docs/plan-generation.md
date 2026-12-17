@@ -17,6 +17,8 @@ workout::core::WorkoutPlan plan =
 - **Constraints** filter exercises and may cap the session length.
 - **Catalog** supplies eligible exercises; the stored
   `selection_priority` is used for ranking.
+- **Estimated 1RM** values from the user profile provide approximate working
+  weights when available.
 
 The current split is:
 
@@ -67,6 +69,8 @@ order is:
    primary movements.
 5. A day does not repeat a movement pattern, except for `Other` and except for
    the specialization pick. This keeps the day varied.
+6. Generated days use zero-based `dayIndex` values that match the database
+   and service contracts.
 
 ## Specialization focus
 
@@ -86,5 +90,43 @@ It maps directly to `MajorMuscleGroup`. Focus behaviour is deliberately light:
 4. The extra pick may repeat a movement pattern already present in the day.
 
 If the focus group is not part of a day's targets, that day is unchanged.
-Specialization does not replace the goal-based split and is not stored in
-`WorkoutPlan`; it is an input to generation only.
+Specialization does not replace the goal-based split and is not stored
+structurally in `WorkoutPlan`; it is an input to generation only.
+
+The console UI passes a Russian note such as `Специализация: грудь` through
+`WorkoutService::saveGeneratedPlan` to `PlanMapper::fromGeneratedPlan`, which
+persists it in the existing `workout_plans.notes` column.
+
+## Working weight from 1RM
+
+When the user profile contains a positive estimated 1RM for a selected
+exercise, the generator calculates an approximate working weight for the
+prescribed repetition count:
+
+```text
+weightKg = round((1RM / (1 + reps / 30)) / 2.5) * 2.5
+```
+
+- The result is rounded to the nearest 2.5 kg.
+- Exercises without a 1RM value leave `weightKg` unset.
+- If rounding produces 0, `weightKg` is left unset.
+- Calculated weights are approximate guidelines only. Adherence is optional
+  and is not enforced by the generator or service.
+- Intensity/RPE fields are not part of this stage.
+
+`PlannedExercise::weightKg` is optional and is persisted through
+`PlanMapper` into the existing `plan_exercises.weight_kg` column. In plan JSON,
+`WeightKg` is written only when set; an absent field or `null` is read as
+unset, keeping older plan JSON compatible. No schema, seed, or repository
+changes are required.
+
+## Warmup and cooldown presentation
+
+The generator still selects only main workout exercises. The console UI adds
+non-persisted warmup and cooldown recommendation blocks to each non-empty day.
+They are derived from the canonical day name (`Full Body`, `Upper`, `Lower`,
+`Push`, `Pull`, `Legs`) and contain light cardio, dynamic mobility, light
+ramp-up sets, and static stretching recommendations.
+
+These blocks are presentation-only: they do not change `WorkoutPlan`, plan
+JSON, `PlanMapper`, or the database. Following them is optional.
