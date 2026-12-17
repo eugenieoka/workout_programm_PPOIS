@@ -1,0 +1,66 @@
+name: WorkoutPlanner
+
+options:
+  bundleIdPrefix: com.workoutplanner
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+configs:
+  Debug: debug
+  Release: release
+
+targets:
+  WorkoutCore:
+    type: library.static
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: ../src/core
+      - path: ../src/db
+      - path: ../src/app
+        excludes:
+          - AppOptions.cpp
+    settings:
+      base:
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/../include
+          - $(SRCROOT)/ThirdParty
+    dependencies:
+      - sdk: libsqlite3.tbd
+
+  WorkoutPlanner:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: WorkoutPlanner
+      - path: ../data
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: WorkoutCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.workoutplanner.WorkoutPlanner
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Тренировочный план
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        SWIFT_VERSION: 5.0
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+
+schemes:
+  WorkoutCore:
+    build:
+      targets:
+        WorkoutCore: all
+  WorkoutPlanner:
+    build:
+      targets:
+        WorkoutPlanner: all
+    run:
+      config: Debug
