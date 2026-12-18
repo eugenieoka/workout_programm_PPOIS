@@ -56,6 +56,25 @@ targets:
           - $(SRCROOT)/../include
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
+      configs:
+        Debug:
+          ENABLE_TESTABILITY: YES
+
+  WorkoutPlannerTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: WorkoutPlannerTests
+    dependencies:
+      - target: WorkoutPlanner
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.workoutplanner.WorkoutPlannerTests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: 5.0
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/WorkoutPlanner.app/WorkoutPlanner
+        BUNDLE_LOADER: $(TEST_HOST)
 
 schemes:
   WorkoutCore:
@@ -66,5 +85,10 @@ schemes:
     build:
       targets:
         WorkoutPlanner: all
+        WorkoutPlannerTests: [test]
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - WorkoutPlannerTests

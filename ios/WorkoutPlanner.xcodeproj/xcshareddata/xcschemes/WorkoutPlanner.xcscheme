@@ -22,6 +22,20 @@
                ReferencedContainer = "container:WorkoutPlanner.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "F991EF57D5DEBDF6055875C2"
+               BuildableName = "WorkoutPlannerTests.xctest"
+               BlueprintName = "WorkoutPlannerTests"
+               ReferencedContainer = "container:WorkoutPlanner.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -40,7 +54,20 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "F991EF57D5DEBDF6055875C2"
+               BuildableName = "WorkoutPlannerTests.xctest"
+               BlueprintName = "WorkoutPlannerTests"
+               ReferencedContainer = "container:WorkoutPlanner.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
+      <CommandLineArguments>
+      </CommandLineArguments>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"
