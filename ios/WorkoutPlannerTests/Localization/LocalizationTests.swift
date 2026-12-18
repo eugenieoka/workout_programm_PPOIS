@@ -337,6 +337,41 @@ final class LocalizationTests: XCTestCase {
         )
     }
 
+    func testPlanLabelsAndFormatting() {
+        XCTAssertEqual(WorkoutStrings.specializationNote(for: .none), "")
+        XCTAssertEqual(
+            WorkoutStrings.specializationNote(for: .chest),
+            "Специализация: грудь"
+        )
+        XCTAssertEqual(
+            WorkoutStrings.specializationNote(for: .legs),
+            "Специализация: ноги"
+        )
+        XCTAssertEqual(
+            WorkoutStrings.planDayTitle(dayIndex: 0, canonicalName: "Full Body A"),
+            "День 1: Всё тело А"
+        )
+        XCTAssertEqual(
+            WorkoutStrings.planDayTitle(dayIndex: 2, canonicalName: "Push B"),
+            "День 3: Жим Б"
+        )
+        XCTAssertEqual(
+            WorkoutStrings.planDayTitle(dayIndex: 0, canonicalName: ""),
+            "День 1"
+        )
+        XCTAssertEqual(
+            WorkoutFormat.prescription(sets: 4, reps: 5, restSec: 270),
+            "4 × 5 · отдых 270 сек"
+        )
+        XCTAssertEqual(WorkoutFormat.approximateWeight(85), "вес ≈ 85 кг")
+        XCTAssertEqual(WorkoutFormat.daysPerWeek(1), "1 день в неделю")
+        XCTAssertEqual(WorkoutFormat.daysPerWeek(2), "2 дня в неделю")
+        XCTAssertEqual(WorkoutFormat.daysPerWeek(5), "5 дней в неделю")
+        XCTAssertEqual(WorkoutFormat.daysPerWeek(11), "11 дней в неделю")
+        XCTAssertEqual(WorkoutFormat.daysPerWeek(21), "21 день в неделю")
+        XCTAssertEqual(WorkoutFormat.daysPerWeek(22), "22 дня в неделю")
+    }
+
     func testWorkoutErrorMessages() {
         XCTAssertEqual(
             WorkoutError.validation(code: "INVALID_NAME").message,

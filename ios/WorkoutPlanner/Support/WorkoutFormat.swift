@@ -36,4 +36,25 @@ enum WorkoutFormat {
     static func difficulty(_ value: Int) -> String {
         "\(value)/5"
     }
+
+    static func prescription(sets: Int, reps: Int, restSec: Int) -> String {
+        "\(sets) × \(reps) · отдых \(seconds(restSec))"
+    }
+
+    static func approximateWeight(_ valueKg: Double) -> String {
+        "вес ≈ \(weightKg(valueKg))"
+    }
+
+    static func daysPerWeek(_ days: Int) -> String {
+        let mod100 = days % 100
+        let mod10 = days % 10
+        if (11...14).contains(mod100) {
+            return "\(days) дней в неделю"
+        }
+        switch mod10 {
+        case 1: return "\(days) день в неделю"
+        case 2...4: return "\(days) дня в неделю"
+        default: return "\(days) дней в неделю"
+        }
+    }
 }

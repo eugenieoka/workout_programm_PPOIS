@@ -21,6 +21,8 @@ enum WorkoutStrings {
     static let validationInvalidGoal = "Некорректная цель тренировок."
     static let validationInvalidFrequency = "Количество тренировок в неделю — от 2 до 6."
     static let validationInvalidMaxSession = "Лимит сессии должен быть от 10 до 300 минут."
+    static let validationPlanName = "Введите название плана."
+    static let errorNoSelectedProfile = "Сначала выберите профиль."
 
     static let appTitle = "Планировщик тренировок"
     static let startupErrorTitle = "Не удалось запустить приложение"
@@ -30,10 +32,6 @@ enum WorkoutStrings {
     static let tabCatalog = "Каталог"
     static let tabGenerator = "Генератор"
     static let tabPlans = "Планы"
-
-    static let placeholderProfiles = "Здесь будут профили, параметры тела и 1ПМ."
-    static let placeholderGenerator = "Здесь можно будет сгенерировать план тренировок."
-    static let placeholderPlans = "Здесь будут сохранённые планы тренировок."
 
     static let catalogSearchPrompt = "Поиск упражнений"
     static let filtersTitle = "Фильтры"
@@ -148,6 +146,23 @@ enum WorkoutStrings {
         "Вес рассчитан по 1ПМ и является примерным ориентиром. Придерживаться его не обязательно."
     static let approximateWeightPlanNote =
         "Примечание: вес указан примерно. Придерживаться его не обязательно."
+
+    static let profileField = "Профиль"
+    static let specializationField = "Специализация"
+    static let generationSectionTitle = "Параметры генерации"
+    static let generatePlan = "Сгенерировать план"
+    static let generatedPlanSectionTitle = "Сгенерированный план"
+    static let emptyDaysWarning = "Внимание: некоторые дни получились пустыми."
+    static let emptyPlanDay = "В этом дне нет упражнений."
+    static let savePlanSectionTitle = "Сохранение плана"
+    static let planNameField = "Название плана"
+    static let makePlanActive = "Сделать план активным"
+    static let savePlan = "Сохранить план"
+    static let planSavedTitle = "План сохранён"
+    static let planSavedMessage = "План доступен во вкладке «Планы»."
+    static let noPlansTitle = "Планов пока нет"
+    static let noPlansDescription = "Сгенерируйте план во вкладке «Генератор» и сохраните его."
+    static let savedPlansSectionTitle = "Сохранённые планы"
 
     static let avoidAxialLoadingLabel = "избегать осевой нагрузки"
     static let avoidSpinalFlexionLabel = "избегать сгибания позвоночника"
@@ -347,6 +362,21 @@ enum WorkoutStrings {
 
     static func planStatusLabel(_ isActive: Bool) -> String {
         isActive ? planActive : planInactive
+    }
+
+    static func specializationNote(for focus: SpecializationFocus) -> String {
+        guard focus != .none else {
+            return ""
+        }
+        return "\(specializationField): \(focusLabel(focus))"
+    }
+
+    static func planDayTitle(dayIndex: Int, canonicalName: String) -> String {
+        let localizedName = DayLocalization.localizedName(canonicalName)
+        guard !localizedName.isEmpty else {
+            return "День \(dayIndex + 1)"
+        }
+        return "День \(dayIndex + 1): \(localizedName)"
     }
 
     static func ageLabel(_ years: Int) -> String {

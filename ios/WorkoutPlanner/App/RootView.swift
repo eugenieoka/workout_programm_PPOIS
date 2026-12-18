@@ -32,38 +32,15 @@ private struct MainTabView: View {
             }
             Tab(WorkoutStrings.tabGenerator, systemImage: "wand.and.stars") {
                 NavigationStack {
-                    PlaceholderScreen(
-                        title: WorkoutStrings.tabGenerator,
-                        systemImage: "wand.and.stars",
-                        message: WorkoutStrings.placeholderGenerator
-                    )
+                    PlanGeneratorView(client: client, session: session)
                 }
             }
             Tab(WorkoutStrings.tabPlans, systemImage: "list.bullet.rectangle.portrait") {
                 NavigationStack {
-                    PlaceholderScreen(
-                        title: WorkoutStrings.tabPlans,
-                        systemImage: "list.bullet.rectangle.portrait",
-                        message: WorkoutStrings.placeholderPlans
-                    )
+                    PlansView(client: client, session: session)
                 }
             }
         }
-    }
-}
-
-private struct PlaceholderScreen: View {
-    let title: String
-    let systemImage: String
-    let message: String
-
-    var body: some View {
-        ContentUnavailableView(
-            title,
-            systemImage: systemImage,
-            description: Text(message)
-        )
-        .navigationTitle(title)
     }
 }
 
