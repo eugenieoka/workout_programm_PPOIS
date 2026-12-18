@@ -267,6 +267,43 @@ final class LocalizationTests: XCTestCase {
         )
     }
 
+    func testAgeAndProfileHealthLabels() {
+        XCTAssertEqual(WorkoutStrings.ageLabel(1), "1 год")
+        XCTAssertEqual(WorkoutStrings.ageLabel(2), "2 года")
+        XCTAssertEqual(WorkoutStrings.ageLabel(5), "5 лет")
+        XCTAssertEqual(WorkoutStrings.ageLabel(11), "11 лет")
+        XCTAssertEqual(WorkoutStrings.ageLabel(21), "21 год")
+        XCTAssertEqual(WorkoutStrings.ageLabel(22), "22 года")
+        XCTAssertEqual(WorkoutStrings.ageLabel(25), "25 лет")
+        XCTAssertEqual(WorkoutStrings.ageLabel(30), "30 лет")
+        XCTAssertEqual(WorkoutStrings.ageLabel(111), "111 лет")
+        XCTAssertEqual(WorkoutStrings.ageLabel(112), "112 лет")
+        XCTAssertEqual(WorkoutStrings.ageLabel(121), "121 год")
+
+        let emptyHealth = makeProfile(
+            healthConstraints: [],
+            avoidAxialLoading: false,
+            avoidSpinalFlexion: false,
+            avoidOverheadMotion: false,
+            avoidDeepKneeFlexion: false,
+            preferUnilateral: false
+        )
+        XCTAssertEqual(WorkoutStrings.profileHealthLabel(for: emptyHealth), "нет")
+
+        let constrained = makeProfile(
+            healthConstraints: [.lowerBackPain, .kneePain],
+            avoidAxialLoading: true,
+            avoidSpinalFlexion: false,
+            avoidOverheadMotion: false,
+            avoidDeepKneeFlexion: true,
+            preferUnilateral: true
+        )
+        XCTAssertEqual(
+            WorkoutStrings.profileHealthLabel(for: constrained),
+            "нижняя часть спины, колени, избегать осевой нагрузки, избегать глубокого сгибания коленей, предпочитать односторонние упражнения"
+        )
+    }
+
     func testWorkoutErrorMessages() {
         XCTAssertEqual(
             WorkoutError.validation(code: "INVALID_NAME").message,
@@ -300,6 +337,46 @@ final class LocalizationTests: XCTestCase {
 
         let foreign = NSError(domain: "UnexpectedDomain", code: 1)
         XCTAssertEqual(WorkoutError.message(for: foreign), WorkoutStrings.errorUnknown)
+    }
+
+    private func makeProfile(
+        healthConstraints: HealthConstraint,
+        avoidAxialLoading: Bool,
+        avoidSpinalFlexion: Bool,
+        avoidOverheadMotion: Bool,
+        avoidDeepKneeFlexion: Bool,
+        preferUnilateral: Bool
+    ) -> UserProfile {
+        let now = Date(timeIntervalSince1970: 0)
+        return UserProfile(
+            id: 1,
+            name: "Тест",
+            ageYears: 30,
+            gender: .male,
+            heightCm: 175,
+            weightKg: 75,
+            bodyFatPct: -1,
+            trainingAgeMonths: 0,
+            level: .novice,
+            goal: .hypertrophy,
+            frequency: .days3,
+            availableEquipment: .all,
+            healthConstraints: healthConstraints,
+            avoidAxialLoading: avoidAxialLoading,
+            avoidSpinalFlexion: avoidSpinalFlexion,
+            avoidOverheadMotion: avoidOverheadMotion,
+            avoidDeepKneeFlexion: avoidDeepKneeFlexion,
+            preferUnilateral: preferUnilateral,
+            maxSessionMinutes: nil,
+            customNotes: "",
+            bmi: 24.49,
+            bmrKcal: 1700,
+            tdeeKcal: 2300,
+            ffmi: 0,
+            targetCalories: 2600,
+            createdAt: now,
+            updatedAt: now
+        )
     }
 
     private func makeExercise(name: String) -> Exercise {

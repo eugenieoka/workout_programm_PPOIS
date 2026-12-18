@@ -53,6 +53,55 @@ enum WorkoutStrings {
     static let planStatusField = "Статус"
     static let daysPerWeekField = "Дней в неделю"
 
+    static let newProfileTitle = "Новый профиль"
+    static let editProfileTitle = "Редактировать профиль"
+    static let createProfile = "Создать профиль"
+    static let noProfilesTitle = "Профилей пока нет"
+    static let noProfilesDescription = "Создайте профиль, чтобы подбирать планы тренировок."
+    static let deleteProfile = "Удалить профиль"
+    static let deleteProfileTitle = "Удалить профиль?"
+    static let deleteProfileMessage = "Профиль, его 1ПМ и планы будут удалены."
+    static let selectProfile = "Сделать текущим"
+    static let currentProfile = "Текущий профиль"
+    static let oneRepMaxManagement = "Управление 1ПМ"
+
+    static let mainSectionTitle = "Основное"
+    static let bodySectionTitle = "Параметры тела"
+    static let trainingSectionTitle = "Подготовка"
+    static let equipmentSectionTitle = "Доступное оборудование"
+    static let healthSectionTitle = "Ограничения здоровья"
+    static let additionalSectionTitle = "Дополнительно"
+    static let actionsSectionTitle = "Действия"
+
+    static let specifyBodyFat = "Указать процент жира"
+    static let limitSession = "Ограничить время сессии"
+    static let sessionLimitLabel = "Лимит сессии"
+    static let bodyFatUnknown = "не указано"
+    static let maxSessionNotSet = "не задан"
+    static let bmiLabel = "ИМТ"
+    static let bmrLabel = "Базовый метаболизм"
+    static let tdeeLabel = "Суточный расход энергии"
+    static let ffmiLabel = "FFMI"
+    static let targetCaloriesLabel = "Целевые калории"
+
+    static let cancel = "Отмена"
+    static let save = "Сохранить"
+    static let delete = "Удалить"
+    static let ok = "OK"
+
+    static let oneRepMaxTitle = "1ПМ"
+    static let oneRepMaxSectionTitle = "Рабочий вес"
+    static let exerciseField = "Упражнение"
+    static let addOneRepMax = "Добавить 1ПМ"
+    static let newOneRepMaxTitle = "Новый 1ПМ"
+    static let editOneRepMaxTitle = "Изменить 1ПМ"
+    static let noOneRepMaxesTitle = "1ПМ пока не заданы"
+    static let noOneRepMaxesDescription =
+        "Добавьте максимальный вес на одно повторение, чтобы план рассчитывал примерные рабочие веса."
+    static let deleteOneRepMaxTitle = "Удалить 1ПМ?"
+    static let oneRepMaxInvalidWeight = "Вес должен быть больше 0 кг."
+    static let allExercisesHaveOneRepMax = "Для всех упражнений уже задан 1ПМ."
+
     static let planActive = "активен"
     static let planInactive = "неактивен"
     static let approximateWeightPreviewNote =
@@ -258,5 +307,40 @@ enum WorkoutStrings {
 
     static func planStatusLabel(_ isActive: Bool) -> String {
         isActive ? planActive : planInactive
+    }
+
+    static func ageLabel(_ years: Int) -> String {
+        let mod100 = years % 100
+        let mod10 = years % 10
+        if (11...14).contains(mod100) {
+            return "\(years) лет"
+        }
+        switch mod10 {
+        case 1: return "\(years) год"
+        case 2...4: return "\(years) года"
+        default: return "\(years) лет"
+        }
+    }
+
+    static func profileHealthLabel(for profile: UserProfile) -> String {
+        var values = healthConstraintLabels
+            .filter { profile.healthConstraints.contains($0.0) }
+            .map(\.1)
+        if profile.avoidAxialLoading {
+            values.append(avoidAxialLoadingLabel)
+        }
+        if profile.avoidSpinalFlexion {
+            values.append(avoidSpinalFlexionLabel)
+        }
+        if profile.avoidOverheadMotion {
+            values.append(avoidOverheadMotionLabel)
+        }
+        if profile.avoidDeepKneeFlexion {
+            values.append(avoidDeepKneeFlexionLabel)
+        }
+        if profile.preferUnilateral {
+            values.append(preferUnilateralLabel)
+        }
+        return values.isEmpty ? "нет" : values.joined(separator: ", ")
     }
 }

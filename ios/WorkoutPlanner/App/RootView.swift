@@ -4,8 +4,8 @@ struct RootView: View {
     @Environment(AppContainer.self) private var container
 
     var body: some View {
-        if let session = container.session, container.client != nil {
-            MainTabView()
+        if let session = container.session, let client = container.client {
+            MainTabView(client: client, session: session)
                 .environment(session)
                 .task { await session.loadProfiles() }
         } else {
@@ -15,15 +15,14 @@ struct RootView: View {
 }
 
 private struct MainTabView: View {
+    let client: WorkoutClientProtocol
+    let session: SessionStore
+
     var body: some View {
         TabView {
             Tab(WorkoutStrings.tabProfiles, systemImage: "person.2") {
                 NavigationStack {
-                    PlaceholderScreen(
-                        title: WorkoutStrings.tabProfiles,
-                        systemImage: "person.2",
-                        message: WorkoutStrings.placeholderProfiles
-                    )
+                    ProfilesView(client: client, session: session)
                 }
             }
             Tab(WorkoutStrings.tabCatalog, systemImage: "dumbbell") {
