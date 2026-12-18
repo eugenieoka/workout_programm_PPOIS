@@ -31,4 +31,11 @@ enum WorkoutError: Error, Equatable, LocalizedError {
     var message: String {
         errorDescription ?? WorkoutStrings.errorUnknown
     }
+
+    static func message(for error: Error) -> String {
+        if let workoutError = error as? WorkoutError {
+            return workoutError.message
+        }
+        return WorkoutError(error: error).message
+    }
 }

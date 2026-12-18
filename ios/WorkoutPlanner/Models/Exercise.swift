@@ -43,7 +43,7 @@ struct ExerciseFilter: Equatable {
 
     func matches(_ exercise: Exercise) -> Bool {
         if !nameContains.isEmpty &&
-            exercise.name.range(of: nameContains, options: .caseInsensitive) == nil {
+            !ExerciseCatalog.matches(canonicalName: exercise.name, query: nameContains) {
             return false
         }
         if let primaryMuscle, exercise.primaryMuscle != primaryMuscle {

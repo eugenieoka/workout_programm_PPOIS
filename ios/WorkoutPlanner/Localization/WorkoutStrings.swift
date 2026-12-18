@@ -22,6 +22,97 @@ enum WorkoutStrings {
     static let validationInvalidFrequency = "Количество тренировок в неделю — от 2 до 6."
     static let validationInvalidMaxSession = "Лимит сессии должен быть от 10 до 300 минут."
 
+    static let appTitle = "Планировщик тренировок"
+    static let startupErrorTitle = "Не удалось запустить приложение"
+    static let errorAlertTitle = "Ошибка"
+
+    static let tabProfiles = "Профили"
+    static let tabCatalog = "Каталог"
+    static let tabGenerator = "Генератор"
+    static let tabPlans = "Планы"
+
+    static let placeholderProfiles = "Здесь будут профили, параметры тела и 1ПМ."
+    static let placeholderCatalog = "Здесь будет каталог упражнений с поиском и фильтрами."
+    static let placeholderGenerator = "Здесь можно будет сгенерировать план тренировок."
+    static let placeholderPlans = "Здесь будут сохранённые планы тренировок."
+
+    static let nameField = "Имя"
+    static let ageField = "Возраст"
+    static let genderField = "Пол"
+    static let heightField = "Рост, см"
+    static let weightField = "Вес, кг"
+    static let bodyFatField = "Процент жира"
+    static let trainingAgeField = "Тренировочный стаж, мес"
+    static let levelField = "Уровень"
+    static let goalField = "Цель"
+    static let frequencyField = "Частота тренировок"
+    static let equipmentField = "Оборудование"
+    static let healthField = "Ограничения здоровья"
+    static let maxSessionField = "Лимит сессии, мин"
+    static let notesField = "Заметки"
+    static let planStatusField = "Статус"
+    static let daysPerWeekField = "Дней в неделю"
+
+    static let planActive = "активен"
+    static let planInactive = "неактивен"
+    static let approximateWeightPreviewNote =
+        "Вес рассчитан по 1ПМ и является примерным ориентиром. Придерживаться его не обязательно."
+    static let approximateWeightPlanNote =
+        "Примечание: вес указан примерно. Придерживаться его не обязательно."
+
+    static let avoidAxialLoadingLabel = "избегать осевой нагрузки"
+    static let avoidSpinalFlexionLabel = "избегать сгибания позвоночника"
+    static let avoidOverheadMotionLabel = "избегать движений над головой"
+    static let avoidDeepKneeFlexionLabel = "избегать глубокого сгибания коленей"
+    static let preferUnilateralLabel = "предпочитать односторонние упражнения"
+
+    private static let equipmentLabels: [(Equipment, String)] = [
+        (.barbell, "штанга"),
+        (.dumbbells, "гантели"),
+        (.powerRack, "силовая рама"),
+        (.cableMachine, "блочный тренажёр"),
+        (.machines, "тренажёры"),
+        (.pullUpBar, "турник"),
+        (.dipStation, "брусья"),
+        (.bands, "резинки"),
+        (.kettlebells, "гири"),
+        (.cardioMachines, "кардиотренажёры"),
+        (.bench, "скамья"),
+    ]
+
+    private static let healthConstraintLabels: [(HealthConstraint, String)] = [
+        (.lowerBackPain, "нижняя часть спины"),
+        (.kneePain, "колени"),
+        (.shoulderImpingement, "плечи"),
+        (.elbowTendinopathy, "локти"),
+        (.wristPain, "запястья"),
+        (.hipImpingement, "тазобедренные суставы"),
+        (.cardiovascularIssue, "сердечно-сосудистые"),
+        (.hernia, "грыжа"),
+        (.custom, "другое"),
+    ]
+
+    private static let muscleGroupLabels = [
+        "верх груди",
+        "низ груди",
+        "широчайшие",
+        "трапеции",
+        "ромбовидные",
+        "квадрицепсы",
+        "ягодицы",
+        "бицепс бедра",
+        "икры",
+        "передние дельты",
+        "средние дельты",
+        "задние дельты",
+        "бицепс",
+        "трицепс",
+        "предплечья",
+        "пресс",
+        "косые мышцы",
+        "поясница",
+    ]
+
     static func validationMessage(for code: String?) -> String {
         switch code {
         case "INVALID_NAME": return validationInvalidName
@@ -38,5 +129,134 @@ enum WorkoutStrings {
         case "INVALID_MAX_SESSION": return validationInvalidMaxSession
         default: return validationDefault
         }
+    }
+
+    static func genderLabel(_ gender: Gender) -> String {
+        switch gender {
+        case .male: return "мужской"
+        case .female: return "женский"
+        case .other: return "другой"
+        }
+    }
+
+    static func levelLabel(_ level: ExperienceLevel) -> String {
+        switch level {
+        case .novice: return "новичок"
+        case .intermediate: return "средний"
+        case .advanced: return "продвинутый"
+        }
+    }
+
+    static func goalLabel(_ goal: TrainingGoal) -> String {
+        switch goal {
+        case .strength: return "сила"
+        case .hypertrophy: return "гипертрофия"
+        case .weightLoss: return "похудение"
+        case .maintenance: return "поддержание"
+        }
+    }
+
+    static func frequencyLabel(_ frequency: TrainingFrequency) -> String {
+        let days = frequency.days
+        let suffix = (2...4).contains(days) ? "раза в неделю" : "раз в неделю"
+        return "\(days) \(suffix)"
+    }
+
+    static func equipmentLabel(_ equipment: Equipment) -> String {
+        if equipment.isEmpty {
+            return "без оборудования"
+        }
+        return equipmentLabels.first { equipment.contains($0.0) }?.1 ?? "оборудование"
+    }
+
+    static func equipmentListLabel(_ equipment: Equipment) -> String {
+        guard !equipment.isEmpty else {
+            return equipmentLabel(equipment)
+        }
+        return equipmentLabels
+            .filter { equipment.contains($0.0) }
+            .map(\.1)
+            .joined(separator: ", ")
+    }
+
+    static func healthConstraintLabel(_ constraint: HealthConstraint) -> String {
+        if constraint.isEmpty {
+            return "нет"
+        }
+        return healthConstraintLabels.first { constraint.contains($0.0) }?.1 ?? "неизвестно"
+    }
+
+    static func healthConstraintListLabel(_ constraints: HealthConstraint) -> String {
+        guard !constraints.isEmpty else {
+            return healthConstraintLabel(constraints)
+        }
+        return healthConstraintLabels
+            .filter { constraints.contains($0.0) }
+            .map(\.1)
+            .joined(separator: ", ")
+    }
+
+    static func muscleGroupLabel(_ muscle: MuscleGroup) -> String {
+        guard muscleGroupLabels.indices.contains(muscle.rawValue) else {
+            return "неизвестно"
+        }
+        return muscleGroupLabels[muscle.rawValue]
+    }
+
+    static func structureLabel(_ structure: ExerciseStructure) -> String {
+        switch structure {
+        case .compound: return "многосуставное"
+        case .isolation: return "изолирующее"
+        }
+    }
+
+    static func kindLabel(_ kind: ExerciseKind) -> String {
+        switch kind {
+        case .resistance: return "силовое"
+        case .olympic: return "олимпийское"
+        case .cardio: return "кардио"
+        case .mobility: return "мобильность"
+        }
+    }
+
+    static func purposeLabel(_ purpose: PurposeType) -> String {
+        switch purpose {
+        case .main: return "основное"
+        case .accessory: return "вспомогательное"
+        case .corrective: return "корректирующее"
+        case .conditioning: return "кондиционное"
+        case .warmup: return "разминочное"
+        }
+    }
+
+    static func movementPatternLabel(_ pattern: MovementPattern) -> String {
+        switch pattern {
+        case .squat: return "приседание"
+        case .hinge: return "наклон"
+        case .lunge: return "выпад"
+        case .pushHorizontal: return "горизонтальный жим"
+        case .pushVertical: return "вертикальный жим"
+        case .pullHorizontal: return "горизонтальная тяга"
+        case .pullVertical: return "вертикальная тяга"
+        case .carry: return "переноска"
+        case .rotation: return "вращение"
+        case .other: return "другое"
+        }
+    }
+
+    static func focusLabel(_ focus: SpecializationFocus) -> String {
+        switch focus {
+        case .none: return "без специализации"
+        case .chest: return "грудь"
+        case .back: return "спина"
+        case .legs: return "ноги"
+        case .shoulders: return "плечи"
+        case .arms: return "руки"
+        case .core: return "пресс"
+        }
+    }
+
+    static func planStatusLabel(_ isActive: Bool) -> String {
+        isActive ? planActive : planInactive
     }
 }
