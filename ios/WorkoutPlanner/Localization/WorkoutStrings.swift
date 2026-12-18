@@ -32,9 +32,49 @@ enum WorkoutStrings {
     static let tabPlans = "Планы"
 
     static let placeholderProfiles = "Здесь будут профили, параметры тела и 1ПМ."
-    static let placeholderCatalog = "Здесь будет каталог упражнений с поиском и фильтрами."
     static let placeholderGenerator = "Здесь можно будет сгенерировать план тренировок."
     static let placeholderPlans = "Здесь будут сохранённые планы тренировок."
+
+    static let catalogSearchPrompt = "Поиск упражнений"
+    static let filtersTitle = "Фильтры"
+    static let done = "Готово"
+    static let retry = "Повторить"
+    static let catalogFilterMuscleTitle = "Группа мышц"
+    static let catalogFilterEquipmentTitle = "Оборудование"
+    static let catalogFilterKindTitle = "Тип"
+    static let catalogFilterStructureTitle = "Структура"
+    static let catalogFilterDifficultyTitle = "Сложность до"
+    static let catalogFilterAny = "Не важно"
+    static let catalogFilterNoEquipment = "Без оборудования"
+    static let catalogResetFilters = "Сбросить фильтры"
+    static let catalogResetSearchAndFilters = "Сбросить поиск и фильтры"
+    static let catalogNoResultsTitle = "Ничего не найдено"
+    static let catalogNoResultsDescription = "Измените поисковый запрос или фильтры."
+    static let catalogEmptyTitle = "В каталоге нет упражнений"
+    static let catalogEmptyDescription = "Обновите список, чтобы попробовать снова."
+
+    static let exerciseDescriptionField = "Описание"
+    static let primaryMuscleField = "Основная мышца"
+    static let secondaryMusclesField = "Дополнительные мышцы"
+    static let structureField = "Структура"
+    static let kindField = "Тип"
+    static let purposeField = "Назначение"
+    static let movementPatternField = "Паттерн движения"
+    static let difficultyField = "Сложность"
+    static let metField = "MET"
+    static let setDurationField = "Длительность подхода"
+    static let optionalEquipmentField = "Дополнительное оборудование"
+    static let instructionsField = "Инструкции"
+    static let videoField = "Видео"
+    static let oneRepMaxNotSet = "не задан"
+    static let noSecondaryMuscles = "нет"
+    static let exerciseFeaturesSectionTitle = "Особенности"
+    static let powerliftingLiftLabel = "пауэрлифтинговое упражнение"
+    static let axialLoadingLabel = "осевая нагрузка"
+    static let spinalFlexionLabel = "сгибание позвоночника"
+    static let overheadMotionLabel = "движения над головой"
+    static let deepKneeFlexionLabel = "глубокое сгибание коленей"
+    static let unilateralLabel = "одностороннее упражнение"
 
     static let nameField = "Имя"
     static let ageField = "Возраст"
@@ -320,6 +360,29 @@ enum WorkoutStrings {
         case 2...4: return "\(years) года"
         default: return "\(years) лет"
         }
+    }
+
+    static func exerciseFeaturesLabel(for exercise: Exercise) -> String {
+        var values: [String] = []
+        if exercise.isPowerliftingLift {
+            values.append(powerliftingLiftLabel)
+        }
+        if exercise.hasAxialLoading {
+            values.append(axialLoadingLabel)
+        }
+        if exercise.hasSpinalFlexion {
+            values.append(spinalFlexionLabel)
+        }
+        if exercise.hasOverheadMotion {
+            values.append(overheadMotionLabel)
+        }
+        if exercise.hasDeepKneeFlexion {
+            values.append(deepKneeFlexionLabel)
+        }
+        if exercise.isUnilateral {
+            values.append(unilateralLabel)
+        }
+        return values.isEmpty ? noSecondaryMuscles : values.joined(separator: ", ")
     }
 
     static func profileHealthLabel(for profile: UserProfile) -> String {

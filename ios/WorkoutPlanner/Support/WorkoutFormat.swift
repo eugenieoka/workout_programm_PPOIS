@@ -28,4 +28,12 @@ enum WorkoutFormat {
     static func minutes(_ value: Int) -> String {
         "\(value) мин"
     }
+
+    static func seconds(_ value: Int) -> String {
+        "\(value) сек"
+    }
+
+    static func difficulty(_ value: Int) -> String {
+        "\(value)/5"
+    }
 }

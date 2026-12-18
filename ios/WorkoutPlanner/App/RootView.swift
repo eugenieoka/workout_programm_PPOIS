@@ -27,11 +27,7 @@ private struct MainTabView: View {
             }
             Tab(WorkoutStrings.tabCatalog, systemImage: "dumbbell") {
                 NavigationStack {
-                    PlaceholderScreen(
-                        title: WorkoutStrings.tabCatalog,
-                        systemImage: "dumbbell",
-                        message: WorkoutStrings.placeholderCatalog
-                    )
+                    CatalogView(client: client, session: session)
                 }
             }
             Tab(WorkoutStrings.tabGenerator, systemImage: "wand.and.stars") {

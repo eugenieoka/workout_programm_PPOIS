@@ -304,6 +304,39 @@ final class LocalizationTests: XCTestCase {
         )
     }
 
+    func testExerciseFeaturesLabel() {
+        XCTAssertEqual(
+            WorkoutStrings.exerciseFeaturesLabel(for: makeExercise(name: "Bench Press")),
+            "нет"
+        )
+        let squat = makeExercise(
+            name: "Barbell Back Squat",
+            isPowerliftingLift: true,
+            hasAxialLoading: true,
+            hasSpinalFlexion: false,
+            hasOverheadMotion: false,
+            hasDeepKneeFlexion: true,
+            isUnilateral: false
+        )
+        XCTAssertEqual(
+            WorkoutStrings.exerciseFeaturesLabel(for: squat),
+            "пауэрлифтинговое упражнение, осевая нагрузка, глубокое сгибание коленей"
+        )
+        let lunge = makeExercise(
+            name: "Walking Lunge",
+            isPowerliftingLift: false,
+            hasAxialLoading: false,
+            hasSpinalFlexion: true,
+            hasOverheadMotion: true,
+            hasDeepKneeFlexion: false,
+            isUnilateral: true
+        )
+        XCTAssertEqual(
+            WorkoutStrings.exerciseFeaturesLabel(for: lunge),
+            "сгибание позвоночника, движения над головой, одностороннее упражнение"
+        )
+    }
+
     func testWorkoutErrorMessages() {
         XCTAssertEqual(
             WorkoutError.validation(code: "INVALID_NAME").message,
@@ -379,7 +412,15 @@ final class LocalizationTests: XCTestCase {
         )
     }
 
-    private func makeExercise(name: String) -> Exercise {
+    private func makeExercise(
+        name: String,
+        isPowerliftingLift: Bool = false,
+        hasAxialLoading: Bool = false,
+        hasSpinalFlexion: Bool = false,
+        hasOverheadMotion: Bool = false,
+        hasDeepKneeFlexion: Bool = false,
+        isUnilateral: Bool = false
+    ) -> Exercise {
         Exercise(
             id: 1,
             name: name,
@@ -397,12 +438,12 @@ final class LocalizationTests: XCTestCase {
             estimatedSetDurationSec: 60,
             instructions: "",
             videoUrl: "",
-            isPowerliftingLift: false,
-            hasAxialLoading: false,
-            hasSpinalFlexion: false,
-            hasOverheadMotion: false,
-            hasDeepKneeFlexion: false,
-            isUnilateral: false,
+            isPowerliftingLift: isPowerliftingLift,
+            hasAxialLoading: hasAxialLoading,
+            hasSpinalFlexion: hasSpinalFlexion,
+            hasOverheadMotion: hasOverheadMotion,
+            hasDeepKneeFlexion: hasDeepKneeFlexion,
+            isUnilateral: isUnilateral,
             regressionId: nil,
             progressionId: nil,
             selectionPriority: 100
