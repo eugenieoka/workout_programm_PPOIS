@@ -12,6 +12,7 @@
 		0EBEB80FF7D2CE474A21BCB4 /* PlanRepository.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AA9A845FF25FD5A0ABCD55CD /* PlanRepository.cpp */; };
 		164290340F4A8104483100CE /* EquipmentNames.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 6349E7C68DA2C758970E6E38 /* EquipmentNames.h */; };
 		1C23BFB5D92555CE21C3553B /* UserRepository.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5C7554DF2DB0C2EE64139329 /* UserRepository.cpp */; };
+		2D6F63211A122EFC46AB2380 /* WorkoutBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A974839A2FFE3E83BEA3DC7 /* WorkoutBridge.mm */; };
 		6136F1DEF868A77C7389AEDA /* libWorkoutCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = A3810EA175AC06C1A302A8FD /* libWorkoutCore.a */; };
 		657FB7D89550F59464389949 /* ExerciseValidation.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = B209B992C56754159B93AC6E /* ExerciseValidation.h */; };
 		6F9A15608EA407680FCB69F9 /* WorkoutService.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 98E55C51979DBD1E3402D552 /* WorkoutService.cpp */; };
@@ -22,6 +23,7 @@
 		824294069196A0D38AD75790 /* Specialization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 26E0D7EBBCB6525AABEE6CED /* Specialization.cpp */; };
 		82C288A2E74A85D5BB8DF43F /* UserJson.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9B2999D6FD49B034A65FE3FD /* UserJson.cpp */; };
 		8D9F41D3B53FCEDF394EF273 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 98E09B6D47193637D48DD292 /* libsqlite3.tbd */; };
+		96C87945F8D9EFA85EADA416 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 98E09B6D47193637D48DD292 /* libsqlite3.tbd */; };
 		A0DBB5D55B6664752AF47742 /* ExerciseRepository.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6A802EFCEFA38828F8C93DB8 /* ExerciseRepository.cpp */; };
 		A2CFC45856FA371DEBBB24CB /* WorkoutPlan.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B6B881CD0346FF8CE112816B /* WorkoutPlan.cpp */; };
 		A580B6D9488F4685630326EC /* PlanMapper.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 974EADB338EE24F91D1BAACB /* PlanMapper.cpp */; };
@@ -61,7 +63,9 @@
 /* Begin PBXFileReference section */
 		26E0D7EBBCB6525AABEE6CED /* Specialization.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Specialization.cpp; sourceTree = "<group>"; };
 		43F7E1112A26B54734043E0C /* data */ = {isa = PBXFileReference; lastKnownFileType = folder; name = data; path = ../data; sourceTree = SOURCE_ROOT; };
+		4A974839A2FFE3E83BEA3DC7 /* WorkoutBridge.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = WorkoutBridge.mm; sourceTree = "<group>"; };
 		4B1856DFEFA56F7570500A24 /* Exercise.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Exercise.cpp; sourceTree = "<group>"; };
+		5173874F252FEF11906FF339 /* WorkoutBridgeModels.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WorkoutBridgeModels.h; sourceTree = "<group>"; };
 		5C7554DF2DB0C2EE64139329 /* UserRepository.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = UserRepository.cpp; sourceTree = "<group>"; };
 		6349E7C68DA2C758970E6E38 /* EquipmentNames.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EquipmentNames.h; sourceTree = "<group>"; };
 		6A802EFCEFA38828F8C93DB8 /* ExerciseRepository.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ExerciseRepository.cpp; sourceTree = "<group>"; };
@@ -77,7 +81,9 @@
 		B209B992C56754159B93AC6E /* ExerciseValidation.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ExerciseValidation.h; sourceTree = "<group>"; };
 		B315C4A781328E411D31EC84 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		B6B881CD0346FF8CE112816B /* WorkoutPlan.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = WorkoutPlan.cpp; sourceTree = "<group>"; };
+		BD3F11071CB637CF04A8A90E /* WorkoutBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WorkoutBridge.h; sourceTree = "<group>"; };
 		C9E271815416C4F9A9C9B15B /* User.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = User.cpp; sourceTree = "<group>"; };
+		CDB5A1EC923CCD00314A907F /* WorkoutPlanner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "WorkoutPlanner-Bridging-Header.h"; sourceTree = "<group>"; };
 		D7417D096CEDF569D9F1BF39 /* WorkoutPlanJson.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = WorkoutPlanJson.cpp; sourceTree = "<group>"; };
 		E61FBF0E8F410917D1C28F04 /* ExerciseFilter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ExerciseFilter.cpp; sourceTree = "<group>"; };
 		E7DB6BD6E90B3EB75044235A /* DatabaseInitializer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DatabaseInitializer.cpp; sourceTree = "<group>"; };
@@ -93,6 +99,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				6136F1DEF868A77C7389AEDA /* libWorkoutCore.a in Frameworks */,
+				96C87945F8D9EFA85EADA416 /* libsqlite3.tbd in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -138,6 +145,16 @@
 			);
 			sourceTree = "<group>";
 		};
+		3C77D713988944812FC6BE65 /* Bridge */ = {
+			isa = PBXGroup;
+			children = (
+				BD3F11071CB637CF04A8A90E /* WorkoutBridge.h */,
+				4A974839A2FFE3E83BEA3DC7 /* WorkoutBridge.mm */,
+				5173874F252FEF11906FF339 /* WorkoutBridgeModels.h */,
+			);
+			path = Bridge;
+			sourceTree = "<group>";
+		};
 		565BC9DB1711464EC361EC48 /* workout_programm_PPOIS */ = {
 			isa = PBXGroup;
 			children = (
@@ -172,7 +189,9 @@
 		B093F34B8EE2E7BFC7B150C7 /* WorkoutPlanner */ = {
 			isa = PBXGroup;
 			children = (
+				CDB5A1EC923CCD00314A907F /* WorkoutPlanner-Bridging-Header.h */,
 				F2C6AB824135458947B69B23 /* App */,
+				3C77D713988944812FC6BE65 /* Bridge */,
 			);
 			path = WorkoutPlanner;
 			sourceTree = "<group>";
@@ -330,6 +349,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7CBBEEA71C894B4B5CBA189E /* RootView.swift in Sources */,
+				2D6F63211A122EFC46AB2380 /* WorkoutBridge.mm in Sources */,
 				CA7F167F97583C3F1B2FD932 /* WorkoutPlannerApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -436,6 +456,9 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../include",
+				);
 				INFOPLIST_KEY_CFBundleDisplayName = "Тренировочный план";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -450,6 +473,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.workoutplanner.WorkoutPlanner;
 				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "WorkoutPlanner/WorkoutPlanner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -463,6 +487,9 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../include",
+				);
 				INFOPLIST_KEY_CFBundleDisplayName = "Тренировочный план";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -477,6 +504,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.workoutplanner.WorkoutPlanner;
 				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "WorkoutPlanner/WorkoutPlanner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
