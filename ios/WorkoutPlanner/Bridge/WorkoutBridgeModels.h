@@ -140,12 +140,12 @@ typedef NS_ENUM(NSInteger, WPMovementPattern) {
 @interface WPProfile : NSObject
 @property (nonatomic, assign) int64_t profileId;
 @property (nonatomic, copy) NSString *name;
-@property (nonatomic, assign) int ageYears;
+@property (nonatomic, assign) NSInteger ageYears;
 @property (nonatomic, assign) WPGender gender;
 @property (nonatomic, assign) double heightCm;
 @property (nonatomic, assign) double weightKg;
 @property (nonatomic, assign) double bodyFatPct;
-@property (nonatomic, assign) int trainingAgeMonths;
+@property (nonatomic, assign) NSInteger trainingAgeMonths;
 @property (nonatomic, assign) WPExperienceLevel level;
 @property (nonatomic, assign) WPTrainingGoal goal;
 @property (nonatomic, assign) WPTrainingFrequency frequency;
@@ -170,12 +170,12 @@ typedef NS_ENUM(NSInteger, WPMovementPattern) {
 @interface WPProfileForm : NSObject
 @property (nonatomic, assign) int64_t profileId;
 @property (nonatomic, copy) NSString *name;
-@property (nonatomic, assign) int ageYears;
+@property (nonatomic, assign) NSInteger ageYears;
 @property (nonatomic, assign) WPGender gender;
 @property (nonatomic, assign) double heightCm;
 @property (nonatomic, assign) double weightKg;
 @property (nonatomic, assign) double bodyFatPct;
-@property (nonatomic, assign) int trainingAgeMonths;
+@property (nonatomic, assign) NSInteger trainingAgeMonths;
 @property (nonatomic, assign) WPExperienceLevel level;
 @property (nonatomic, assign) WPTrainingGoal goal;
 @property (nonatomic, assign) WPTrainingFrequency frequency;
@@ -202,9 +202,9 @@ typedef NS_ENUM(NSInteger, WPMovementPattern) {
 @property (nonatomic, assign) WPMovementPattern movementPattern;
 @property (nonatomic, assign) WPEquipmentMask requiredEquipment;
 @property (nonatomic, assign) WPEquipmentMask optionalEquipment;
-@property (nonatomic, assign) int difficulty;
+@property (nonatomic, assign) NSInteger difficulty;
 @property (nonatomic, assign) double met;
-@property (nonatomic, assign) int estimatedSetDurationSec;
+@property (nonatomic, assign) NSInteger estimatedSetDurationSec;
 @property (nonatomic, copy) NSString *instructions;
 @property (nonatomic, copy) NSString *videoUrl;
 @property (nonatomic, assign) BOOL isPowerliftingLift;
@@ -215,7 +215,7 @@ typedef NS_ENUM(NSInteger, WPMovementPattern) {
 @property (nonatomic, assign) BOOL isUnilateral;
 @property (nonatomic, strong, nullable) NSNumber *regressionId;
 @property (nonatomic, strong, nullable) NSNumber *progressionId;
-@property (nonatomic, assign) int selectionPriority;
+@property (nonatomic, assign) NSInteger selectionPriority;
 @end
 
 @interface WPExerciseFilter : NSObject
@@ -236,14 +236,14 @@ typedef NS_ENUM(NSInteger, WPMovementPattern) {
 @interface WPGeneratedExercise : NSObject
 @property (nonatomic, assign) int64_t exerciseId;
 @property (nonatomic, copy) NSString *exerciseName;
-@property (nonatomic, assign) int sets;
-@property (nonatomic, assign) int reps;
-@property (nonatomic, assign) int restSec;
+@property (nonatomic, assign) NSInteger sets;
+@property (nonatomic, assign) NSInteger reps;
+@property (nonatomic, assign) NSInteger restSec;
 @property (nonatomic, strong, nullable) NSNumber *weightKg;
 @end
 
 @interface WPGeneratedDay : NSObject
-@property (nonatomic, assign) int dayIndex;
+@property (nonatomic, assign) NSInteger dayIndex;
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, copy) NSArray<WPGeneratedExercise *> *exercises;
 @end
@@ -254,18 +254,18 @@ typedef NS_ENUM(NSInteger, WPMovementPattern) {
 @end
 
 @interface WPPlanExerciseInfo : NSObject
-@property (nonatomic, assign) int position;
+@property (nonatomic, assign) NSInteger position;
 @property (nonatomic, assign) int64_t exerciseId;
 @property (nonatomic, copy) NSString *exerciseName;
-@property (nonatomic, assign) int sets;
-@property (nonatomic, assign) int reps;
-@property (nonatomic, assign) int restSec;
+@property (nonatomic, assign) NSInteger sets;
+@property (nonatomic, assign) NSInteger reps;
+@property (nonatomic, assign) NSInteger restSec;
 @property (nonatomic, strong, nullable) NSNumber *weightKg;
 @property (nonatomic, copy) NSString *notes;
 @end
 
 @interface WPDayInfo : NSObject
-@property (nonatomic, assign) int dayIndex;
+@property (nonatomic, assign) NSInteger dayIndex;
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, copy) NSArray<WPPlanExerciseInfo *> *exercises;
 @end
@@ -275,7 +275,7 @@ typedef NS_ENUM(NSInteger, WPMovementPattern) {
 @property (nonatomic, assign) int64_t userId;
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, assign) WPTrainingGoal goal;
-@property (nonatomic, assign) int daysPerWeek;
+@property (nonatomic, assign) NSInteger daysPerWeek;
 @property (nonatomic, assign) BOOL isActive;
 @property (nonatomic, copy) NSString *notes;
 @property (nonatomic, strong) NSDate *createdAt;

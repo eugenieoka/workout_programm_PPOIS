@@ -3,6 +3,7 @@
 
 #import <objc/runtime.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -409,23 +410,23 @@ WPPlanInfo *ToWPPlanInfo(const workout::app::PlanInfo& plan) {
             const int trainingAgeMonths = form.trainingAgeMonths;
 
             const workout::core::ValidationResult validation = workout::core::UserProfile::validate(
-                name, form.ageYears, static_cast<workout::core::Gender>(form.gender),
+                name, static_cast<int>(form.ageYears), static_cast<workout::core::Gender>(form.gender),
                 form.heightCm, form.weightKg,
                 static_cast<workout::core::ExperienceLevel>(form.level),
                 static_cast<workout::core::TrainingGoal>(form.goal),
                 static_cast<workout::core::TrainingFrequency>(form.frequency),
-                ConstraintsFromForm(form), bodyFatPct, trainingAgeMonths);
+                ConstraintsFromForm(form), bodyFatPct, static_cast<int>(trainingAgeMonths));
             if (!validation.isValid) {
                 throw BridgeValidationError(validation);
             }
 
             const auto created = workout::core::UserProfile::create(
-                name, form.ageYears, static_cast<workout::core::Gender>(form.gender),
+                name, static_cast<int>(form.ageYears), static_cast<workout::core::Gender>(form.gender),
                 form.heightCm, form.weightKg,
                 static_cast<workout::core::ExperienceLevel>(form.level),
                 static_cast<workout::core::TrainingGoal>(form.goal),
                 static_cast<workout::core::TrainingFrequency>(form.frequency),
-                ConstraintsFromForm(form), bodyFatPct, trainingAgeMonths);
+                ConstraintsFromForm(form), bodyFatPct, static_cast<int>(trainingAgeMonths));
             if (!created) {
                 throw BridgeValidationError(validation);
             }
@@ -708,8 +709,10 @@ WPPlanInfo *ToWPPlanInfo(const workout::app::PlanInfo& plan) {
             if (weightKg != nil) {
                 weight = weightKg.doubleValue;
             }
-            updated = self->_service->updatePlanExercise(planId, dayIndex, position, sets,
-                                                   reps, restSec, weight);
+            updated = self->_service->updatePlanExercise(
+                planId, static_cast<int>(dayIndex), static_cast<int>(position),
+                static_cast<int>(sets), static_cast<int>(reps), static_cast<int>(restSec),
+                weight);
         });
         DeliverOnMain(^{ completion(error == nil ? updated : NO, error); });
     });
