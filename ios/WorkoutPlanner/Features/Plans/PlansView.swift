@@ -78,7 +78,13 @@ struct PlansView: View {
         List {
             Section {
                 ForEach(viewModel.plans) { plan in
-                    planRow(plan)
+                    NavigationLink {
+                        PlanDetailView(planId: plan.id, client: client) {
+                            Task { await viewModel.load() }
+                        }
+                    } label: {
+                        planRow(plan)
+                    }
                 }
             } header: {
                 Text(WorkoutStrings.savedPlansSectionTitle)

@@ -370,6 +370,33 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(WorkoutFormat.daysPerWeek(11), "11 дней в неделю")
         XCTAssertEqual(WorkoutFormat.daysPerWeek(21), "21 день в неделю")
         XCTAssertEqual(WorkoutFormat.daysPerWeek(22), "22 дня в неделю")
+        XCTAssertEqual(WorkoutStrings.errorPlanNotFound, "План не найден.")
+        XCTAssertEqual(WorkoutStrings.activatePlan, "Активировать план")
+        XCTAssertEqual(WorkoutStrings.deletePlanTitle, "Удалить план?")
+        XCTAssertEqual(WorkoutStrings.setsField, "Подходы")
+        XCTAssertEqual(WorkoutStrings.repsField, "Повторения")
+        XCTAssertEqual(WorkoutStrings.restField, "Отдых")
+        XCTAssertEqual(WorkoutStrings.specifyWeight, "Указать вес")
+        XCTAssertEqual(
+            WorkoutStrings.validationPlanSets,
+            "Количество подходов — от 1 до 20."
+        )
+        XCTAssertEqual(
+            WorkoutStrings.validationPlanReps,
+            "Количество повторений — от 1 до 100."
+        )
+        XCTAssertEqual(
+            WorkoutStrings.validationPlanRest,
+            "Отдых должен быть от 0 до 3600 секунд."
+        )
+        XCTAssertEqual(
+            WorkoutStrings.validationPlanWeight,
+            "Вес должен быть от 0 до 1000 кг."
+        )
+        XCTAssertEqual(
+            WorkoutStrings.planExerciseUpdateFailed,
+            "Не удалось обновить упражнение. Проверьте параметры."
+        )
     }
 
     func testWorkoutErrorMessages() {

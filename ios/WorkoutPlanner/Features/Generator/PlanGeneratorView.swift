@@ -123,14 +123,14 @@ struct PlanGeneratorView: View {
                     Text(WorkoutStrings.emptyPlanDay)
                         .foregroundStyle(.secondary)
                 } else {
-                    recommendations(
+                    PlanRecommendationView(
                         title: DayLocalization.warmupTitle,
                         items: DayLocalization.warmupItems(for: day.name)
                     )
                     ForEach(Array(day.exercises.enumerated()), id: \.offset) { _, exercise in
                         exerciseRow(exercise)
                     }
-                    recommendations(
+                    PlanRecommendationView(
                         title: DayLocalization.cooldownTitle,
                         items: DayLocalization.cooldownItems(for: day.name)
                     )
@@ -166,20 +166,6 @@ struct PlanGeneratorView: View {
             }
         }
         .padding(.vertical, 2)
-    }
-
-    private func recommendations(title: String, items: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-            ForEach(items, id: \.self) { item in
-                Text("• \(item)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
     }
 
     private var saveSection: some View {
