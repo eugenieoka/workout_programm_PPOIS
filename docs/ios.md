@@ -29,6 +29,7 @@ and are localized only for display.
 | `ios/WorkoutPlanner/Features` | Profiles, catalog, plan generator, and saved-plan screens. |
 | `ios/WorkoutPlanner/Localization` | Russian strings, exercise catalog localization, and day recommendations. |
 | `ios/WorkoutPlanner/Support` | Shared formatting and small SwiftUI helpers. |
+| `ios/WorkoutPlanner/Resources/Assets.xcassets` | App icon asset catalog. |
 | `ios/WorkoutPlanner/Resources/ExerciseMedia` | RepDB exercise illustrations and `manifest.json`. |
 | `ios/WorkoutPlannerTests` | Bridge, client, view-model, media, localization, and UI smoke tests. |
 
@@ -62,6 +63,8 @@ SwiftUI View
 
 - `data/` is added to the app bundle as a folder reference, preserving
   `migrations/`.
+- `WorkoutPlanner/Resources/Assets.xcassets/AppIcon.appiconset/` contains the
+  1024×1024 opaque app icon.
 - `WorkoutPlanner/Resources/ExerciseMedia/` is added as a folder reference,
   preserving `manifest.json` and 70 WebP illustrations (512×512) in the app
   bundle.
@@ -97,8 +100,9 @@ SwiftUI View
 
 The interface uses standard SwiftUI navigation, forms, lists, pickers,
 steppers, toggles, alerts, confirmation dialogs, SF Symbols, system colors, and
-Dynamic Type. The only bundled image assets are the RepDB exercise
-illustrations in `Resources/ExerciseMedia/`.
+Dynamic Type. The only bundled image assets are the app icon in
+`Resources/Assets.xcassets/` and the RepDB exercise illustrations in
+`Resources/ExerciseMedia/`.
 
 ## Localization and formatting
 
