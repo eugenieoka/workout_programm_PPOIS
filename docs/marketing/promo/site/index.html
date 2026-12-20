@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1B1F2A">
+  <meta name="description" content="Тренировочный план — учебный проект команды №5. Персональные программы тренировок с учётом целей, здоровья и доступного оборудования.">
+  <title>Тренировочный план — персональные программы тренировок</title>
+
+  <style>
+    :root {
+      --bg: #1B1F2A;
+      --card: #232938;
+      --card-light: #293143;
+      --border: #343D50;
+      --orange: #FF6B35;
+      --teal: #1FA38A;
+      --blue: #4C6FFF;
+      --yellow: #FFB703;
+      --white: #FFFFFF;
+      --muted: #D6DCE7;
+      --subtle: #929BAD;
+      --radius: 22px;
+      --container: 1160px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 90px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+        Roboto, Arial, sans-serif;
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    button, a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .container {
+      width: min(var(--container), calc(100% - 48px));
+      margin-inline: auto;
+    }
+
+    .section {
+      padding: 100px 0;
+    }
+
+    .section-header {
+      max-width: 720px;
+      margin-bottom: 42px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--orange);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      margin-bottom: 17px;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 25px;
+      height: 2px;
+      background: currentColor;
+      border-radius: 2px;
+    }
+
+    h1, h2, h3, p {
+      overflow-wrap: break-word;
+    }
+
+    h1 {
+      font-size: clamp(42px, 6vw, 76px);
+      line-height: 1.06;
+      letter-spacing: -3px;
+      font-weight: 850;
+    }
+
+    h2 {
+      font-size: clamp(32px, 4vw, 46px);
+      line-height: 1.15;
+      letter-spacing: -1.6px;
+      font-weight: 800;
+    }
+
+    h3 {
+      font-size: 20px;
+      line-height: 1.35;
+    }
+
+    .section-description {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 17px;
+      max-width: 650px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(100deg, var(--orange), #FF9B51);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .teal-text {
+      color: var(--teal);
+    }
+
+    .blue-text {
+      color: var(--blue);
+    }
+
+    .orange-text {
+      color: var(--orange);
+    }
+
+    /* Header */
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(27, 31, 42, .94);
+      border-bottom: 1px solid rgba(52, 61, 80, .7);
+      backdrop-filter: blur(16px);
+    }
+
+    .nav {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 25px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 17px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, var(--orange), #FF965C);
+      color: #171B25;
+      border-radius: 12px;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 27px;
+      list-style: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .nav-links a {
+      transition: color .2s;
+    }
+
+    .nav-links a:hover {
+      color: var(--orange);
+    }
+
+    .nav-cta {
+      padding: 10px 17px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: .2s;
+    }
+
+    .nav-cta:hover {
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+
+    /* Hero */
+
+    .hero {
+      position: relative;
+      padding: 76px 0 90px;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      width: 450px;
+      height: 450px;
+      border-radius: 50%;
+      background: rgba(76, 111, 255, .09);
+      filter: blur(100px);
+      right: -180px;
+      top: 40px;
+      pointer-events: none;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      background: rgba(255, 107, 53, .08);
+      filter: blur(100px);
+      left: -150px;
+      bottom: 0;
+      pointer-events: none;
+    }
+
+    .hero-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: .92fr 1.08fr;
+      align-items: center;
+      gap: 45px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 16px;
+      background: rgba(255, 107, 53, .12);
+      border: 1px solid rgba(255, 107, 53, .4);
+      color: #FF976E;
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      margin-bottom: 26px;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 12px var(--orange);
+    }
+
+    .hero h1 {
+      max-width: 610px;
+    }
+
+    .hero-description {
+      color: var(--muted);
+      font-size: clamp(17px, 2vw, 20px);
+      line-height: 1.65;
+      margin-top: 24px;
+      max-width: 530px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 13px;
+      margin-top: 32px;
+    }
+
+    .btn {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      min-height: 50px;
+      padding: 13px 22px;
+      border-radius: 13px;
+      font-size: 14px;
+      font-weight: 800;
+      transition: transform .2s, background .2s, border-color .2s;
+    }
+
+    .btn:hover {
+      transform: translateY(-3px);
+    }
+
+    .btn-primary {
+      background: var(--orange);
+      color: #191D26;
+      box-shadow: 0 8px 25px rgba(255, 107, 53, .17);
+    }
+
+    .btn-primary:hover {
+      background: #FF895D;
+    }
+
+    .btn-secondary {
+      background: var(--card);
+      color: var(--white);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--blue);
+    }
+
+    .hero-note {
+      margin-top: 24px;
+      font-size: 13px;
+      color: var(--subtle);
+    }
+
+    .hero-image {
+      position: relative;
+    }
+
+    .hero-image img {
+      width: 100%;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 25px 70px rgba(0, 0, 0, .35);
+    }
+
+    .hero-image::before {
+      content: "";
+      position: absolute;
+      inset: -12px;
+      border: 1px solid rgba(76, 111, 255, .24);
+      border-radius: 27px;
+      pointer-events: none;
+    }
+
+    /* Cards */
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      transition: transform .25s, border-color .25s;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      border-color: #56627C;
+    }
+
+    .card-icon {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 15px;
+      margin-bottom: 21px;
+      font-size: 23px;
+      font-weight: 800;
+    }
+
+    .icon-orange {
+      background: rgba(255, 107, 53, .13);
+      color: var(--orange);
+    }
+
+    .icon-teal {
+      background: rgba(31, 163, 138, .14);
+      color: #4AD4B8;
+    }
+
+    .icon-blue {
+      background: rgba(76, 111, 255, .15);
+      color: #8299FF;
+    }
+
+    .icon-yellow {
+      background: rgba(255, 183, 3, .13);
+      color: var(--yellow);
+    }
+
+    .card h3 {
+      margin-bottom: 12px;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    /* Problem */
+
+    .problem-section {
+      background: rgba(35, 41, 56, .42);
+      border-top: 1px solid rgba(52, 61, 80, .5);
+      border-bottom: 1px solid rgba(52, 61, 80, .5);
+    }
+
+    .problem-card {
+      min-height: 230px;
+    }
+
+    /* Steps */
+
+    .step-card {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .step-number {
+      font-size: 46px;
+      line-height: 1;
+      font-weight: 900;
+      color: rgba(255, 255, 255, .09);
+      margin-bottom: 26px;
+    }
+
+    .step-card:nth-child(1) {
+      border-top: 3px solid var(--orange);
+    }
+
+    .step-card:nth-child(2) {
+      border-top: 3px solid var(--teal);
+    }
+
+    .step-card:nth-child(3) {
+      border-top: 3px solid var(--blue);
+    }
+
+    /* Features */
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .feature-card {
+      padding: 24px;
+      min-height: 205px;
+    }
+
+    .feature-card h3 {
+      font-size: 18px;
+      margin-bottom: 11px;
+    }
+
+    .feature-card p {
+      font-size: 14px;
+    }
+
+    .feature-icon {
+      font-size: 23px;
+      margin-bottom: 15px;
+    }
+
+    /* Gallery */
+
+    .gallery-section {
+      background: rgba(35, 41, 56, .42);
+      border-top: 1px solid rgba(52, 61, 80, .5);
+      border-bottom: 1px solid rgba(52, 61, 80, .5);
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 22px;
+    }
+
+    .gallery-item {
+      overflow: hidden;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .gallery-item img {
+      width: 100%;
+      height: 350px;
+      object-fit: contain;
+      object-position: center;
+      background: #171B24;
+      padding: 12px;
+      transition: transform .35s;
+    }
+
+    .gallery-item:hover img {
+      transform: scale(1.025);
+    }
+
+    .gallery-caption {
+      padding: 19px 22px 22px;
+    }
+
+    .gallery-caption h3 {
+      font-size: 17px;
+      margin-bottom: 5px;
+    }
+
+    .gallery-caption p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .gallery-item-wide {
+      grid-column: 1 / -1;
+    }
+
+    .gallery-item-wide img {
+      height: auto;
+      max-height: 530px;
+      object-fit: contain;
+    }
+
+    /* Console */
+
+    .console-intro {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 25px;
+      margin-bottom: 35px;
+    }
+
+    .console-tag {
+      flex-shrink: 0;
+      padding: 9px 15px;
+      border: 1px solid rgba(31, 163, 138, .4);
+      color: #5AD8BB;
+      background: rgba(31, 163, 138, .1);
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .console-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    .console-item {
+      background: #11151E;
+      border: 1px solid var(--border);
+      border-radius: 17px;
+      overflow: hidden;
+    }
+
+    .console-item img {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #10141C;
+      padding: 12px;
+    }
+
+    .console-caption {
+      padding: 17px;
+      border-top: 1px solid var(--border);
+    }
+
+    .console-caption h3 {
+      font-size: 15px;
+      margin-bottom: 5px;
+    }
+
+    .console-caption p {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .console-note {
+      padding: 22px 25px;
+      margin-top: 22px;
+      border-radius: 16px;
+      background: rgba(31, 163, 138, .08);
+      border: 1px solid rgba(31, 163, 138, .25);
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .console-note strong {
+      color: #5AD8BB;
+    }
+
+    /* Statistics */
+
+    .stats-section {
+      background: linear-gradient(140deg, #242C40, #1B1F2A 65%);
+      border-block: 1px solid var(--border);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+    }
+
+    .stat-card {
+      padding: 27px 19px;
+      text-align: center;
+      background: rgba(35, 41, 56, .8);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+
+    .stat-number {
+      font-size: clamp(34px, 4vw, 48px);
+      line-height: 1.15;
+      font-weight: 900;
+      letter-spacing: -2px;
+    }
+
+    .stat-card:nth-child(4n+1) .stat-number {
+      color: var(--orange);
+    }
+
+    .stat-card:nth-child(4n+2) .stat-number {
+      color: #4AD4B8;
+    }
+
+    .stat-card:nth-child(4n+3) .stat-number {
+      color: #8299FF;
+    }
+
+    .stat-card:nth-child(4n) .stat-number {
+      color: var(--yellow);
+    }
+
+    .stat-label {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Roadmap */
+
+    .roadmap-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      margin-bottom: 24px;
+      color: #FFD36A;
+      background: rgba(255, 183, 3, .11);
+      border: 1px solid rgba(255, 183, 3, .3);
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .5px;
+    }
+
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+    }
+
+    .roadmap-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 17px;
+      padding: 23px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 17px;
+    }
+
+    .roadmap-icon {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      color: var(--yellow);
+      background: rgba(255, 183, 3, .12);
+      border-radius: 12px;
+      font-size: 19px;
+    }
+
+    .roadmap-item h3 {
+      font-size: 16px;
+      margin-bottom: 5px;
+    }
+
+    .roadmap-item p {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .roadmap-disclaimer {
+      color: var(--subtle);
+      font-size: 13px;
+      margin-top: 20px;
+    }
+
+    /* Team */
+
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .team-card {
+      padding: 27px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+    }
+
+    .team-number {
+      font-size: 13px;
+      color: var(--orange);
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    .team-card h3 {
+      font-size: 19px;
+      margin-bottom: 8px;
+    }
+
+    .team-card p {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .team-line {
+      height: 3px;
+      width: 40px;
+      margin-top: 22px;
+      border-radius: 5px;
+      background: var(--orange);
+    }
+
+    .team-card:nth-child(2) .team-line {
+      background: var(--teal);
+    }
+
+    .team-card:nth-child(3) .team-line {
+      background: var(--blue);
+    }
+
+    /* CTA */
+
+    .cta-section {
+      padding: 75px 0 95px;
+    }
+
+    .cta-box {
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 40px;
+      padding: 55px;
+      border: 1px solid rgba(255, 107, 53, .35);
+      border-radius: 28px;
+      background:
+        radial-gradient(circle at 90% 10%, rgba(76, 111, 255, .17), transparent 35%),
+        linear-gradient(135deg, #293143, #232938);
+    }
+
+    .cta-box h2 {
+      max-width: 650px;
+    }
+
+    .cta-box p {
+      color: var(--muted);
+      margin-top: 15px;
+      font-size: 16px;
+    }
+
+    .cta-link {
+      display: inline-block;
+      margin-top: 25px;
+      color: #FF986D;
+      font-weight: 800;
+      font-size: 15px;
+      overflow-wrap: anywhere;
+      border-bottom: 1px solid rgba(255, 107, 53, .45);
+      padding-bottom: 4px;
+    }
+
+    .qr-wrap {
+      display: block;
+      position: relative;
+      z-index: 1;
+      width: 175px;
+      padding: 12px;
+      flex-shrink: 0;
+      background: white;
+      border-radius: 18px;
+    }
+
+    .qr-wrap img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: contain;
+    }
+
+    .qr-caption {
+      color: var(--muted);
+      text-align: center;
+      font-size: 11px;
+      margin-top: 11px;
+      line-height: 1.4;
+    }
+
+    /* Footer */
+
+    .footer {
+      padding: 28px 0;
+      border-top: 1px solid var(--border);
+      background: #171B24;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .footer p {
+      color: var(--subtle);
+      font-size: 12px;
+    }
+
+    .footer a {
+      color: var(--muted);
+      font-size: 12px;
+      transition: color .2s;
+    }
+
+    .footer a:hover {
+      color: var(--orange);
+    }
+
+    /* Responsive */
+
+    @media (max-width: 1000px) {
+      .nav-links {
+        gap: 14px;
+        font-size: 12px;
+      }
+
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 45px;
+      }
+
+      .hero-content {
+        max-width: 750px;
+      }
+
+      .hero-image {
+        max-width: 850px;
+        margin-inline: auto;
+      }
+
+      .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    @media (max-width: 900px) {
+      .nav-links {
+        display: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .container {
+        width: min(var(--container), calc(100% - 36px));
+      }
+
+      .section {
+        padding: 72px 0;
+      }
+
+      .nav {
+        min-height: 66px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .nav-cta {
+        padding: 9px 12px;
+        font-size: 12px;
+      }
+
+      .brand {
+        font-size: 15px;
+      }
+
+      .hero {
+        padding: 58px 0 65px;
+      }
+
+      h1 {
+        font-size: clamp(41px, 10vw, 61px);
+        letter-spacing: -2px;
+      }
+
+      h2 {
+        font-size: 34px;
+      }
+
+      .hero-description {
+        font-size: 17px;
+      }
+
+      .hero-image::before {
+        inset: -6px;
+      }
+
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .problem-card {
+        min-height: auto;
+      }
+
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .feature-card {
+        min-height: auto;
+      }
+
+      .gallery-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .gallery-item-wide {
+        grid-column: auto;
+      }
+
+      .gallery-item img {
+        height: auto;
+        max-height: 440px;
+        object-fit: contain;
+      }
+
+      .gallery-item-wide img {
+        max-height: none;
+      }
+
+      .console-intro {
+        display: block;
+      }
+
+      .console-tag {
+        display: inline-block;
+        margin-top: 15px;
+      }
+
+      .console-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .console-item img {
+        height: auto;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .roadmap-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .team-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .cta-box {
+        grid-template-columns: 1fr;
+        padding: 32px 25px;
+        gap: 30px;
+      }
+
+      .qr-wrap {
+        width: 155px;
+        margin-inline: auto;
+      }
+
+      .footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .container {
+        width: calc(100% - 28px);
+      }
+
+      .hero-actions {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+      }
+
+      .stat-card {
+        padding: 20px 10px;
+      }
+
+      .stat-number {
+        font-size: 35px;
+      }
+
+      .card {
+        padding: 23px;
+      }
+
+      .gallery-caption {
+        padding: 16px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="container nav">
+      <a class="brand" href="#home" aria-label="Тренировочный план — главная">
+        <span class="brand-mark">Т</span>
+        <span>Тренировочный план</span>
+      </a>
+
+      <nav aria-label="Основная навигация">
+        <ul class="nav-links">
+          <li><a href="#problem">Проблема</a></li>
+          <li><a href="#features">Возможности</a></li>
+          <li><a href="#gallery">Интерфейс</a></li>
+          <li><a href="#console">Консоль</a></li>
+          <li><a href="#roadmap">Roadmap</a></li>
+          <li><a href="#team">Команда</a></li>
+        </ul>
+      </nav>
+
+      <a class="nav-cta" href="https://github.com/eugenieoka/workout_programm_PPOIS" target="_blank" rel="noopener noreferrer">
+        GitHub ↗
+      </a>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- HERO -->
+    <section class="hero" id="home">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="badge">
+            <span class="badge-dot"></span>
+            iOS + КОНСОЛЬ
+          </div>
+
+          <h1>
+            Персональный
+            <span class="gradient-text">план тренировок</span>
+          </h1>
+
+          <p class="hero-description">
+            Приложение, которое составляет программу под ваши цели,
+            здоровье и оборудование.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary"
+               href="https://github.com/eugenieoka/workout_programm_PPOIS"
+               target="_blank" rel="noopener noreferrer">
+              Код на GitHub <span>↗</span>
+            </a>
+
+            <a class="btn btn-secondary"
+               href="https://github.com/eugenieoka/workout_programm_PPOIS/blob/main/docs/marketing/project_presentation.pptx"
+               target="_blank" rel="noopener noreferrer">
+              Презентация <span>↗</span>
+            </a>
+          </div>
+
+          <p class="hero-note">
+            Учебный проект команды №5 · Проектирование программного обеспечения интеллектуальных систем
+          </p>
+        </div>
+
+        <div class="hero-image">
+          <img
+            src="screenshots/hero/hero_3phones_features.png"
+            alt="Три экрана приложения: профиль пользователя, каталог упражнений и тренировочный план"
+            fetchpriority="high">
+        </div>
+      </div>
+    </section>
+
+    <!-- PROBLEM -->
+    <section class="section problem-section" id="problem">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Знакомая ситуация?</div>
+          <h2>Начать тренироваться легко. <span class="gradient-text">Составить план — сложнее.</span></h2>
+          <p class="section-description">
+            Информации вокруг много, но она не всегда помогает
+            организовать тренировки с учётом личных особенностей.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card problem-card">
+            <div class="card-icon icon-orange">⌕</div>
+            <h3>Сложно выбрать</h3>
+            <p>
+              Упражнений и советов очень много. Непросто понять,
+              какие из них подходят под конкретную цель и уровень подготовки.
+            </p>
+          </article>
+
+          <article class="card problem-card">
+            <div class="card-icon icon-yellow">♡</div>
+            <h3>Есть ограничения</h3>
+            <p>
+              Состояние здоровья и индивидуальные особенности
+              важно учитывать при составлении тренировочной программы.
+            </p>
+          </article>
+
+          <article class="card problem-card">
+            <div class="card-icon icon-blue">◷</div>
+            <h3>Не хватает времени</h3>
+            <p>
+              Поиск упражнений, подбор нагрузки и распределение занятий
+              по неделе требуют времени и внимания.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section" id="how">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Принцип работы</div>
+          <h2>Три шага до <span class="teal-text">своего плана</span></h2>
+          <p class="section-description">
+            Приложение помогает пройти путь от пользовательского профиля
+            до готовой программы тренировок.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card step-card">
+            <div class="step-number">01</div>
+            <div class="card-icon icon-orange">◎</div>
+            <h3>Расскажите о себе</h3>
+            <p>
+              Заполните профиль, укажите параметры тела, цель,
+              уровень подготовки, доступное оборудование и ограничения.
+            </p>
+          </article>
+
+          <article class="card step-card">
+            <div class="step-number">02</div>
+            <div class="card-icon icon-teal">▦</div>
+            <h3>Получите программу</h3>
+            <p>
+              Генератор сформирует недельный план с упражнениями
+              и параметрами нагрузки на основе введённых данных.
+            </p>
+          </article>
+
+          <article class="card step-card">
+            <div class="step-number">03</div>
+            <div class="card-icon icon-blue">✎</div>
+            <h3>Сохраните и меняйте</h3>
+            <p>
+              Сохраните результат и при необходимости
+              отредактируйте упражнения и их параметры.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section problem-section" id="features">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Функциональность</div>
+          <h2>Что уже <span class="gradient-text">работает</span></h2>
+          <p class="section-description">
+            Основные возможности приложения, реализованные в рамках учебного проекта.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="card feature-card">
+            <div class="feature-icon teal-text">◉</div>
+            <h3>Профили и расчёты</h3>
+            <p>
+              Несколько профилей пользователей. Расчёты ИМТ, BMR,
+              TDEE, целевых калорий и FFMI.
+            </p>
+          </article>
+
+          <article class="card feature-card">
+            <div class="feature-icon blue-text">⌁</div>
+            <h3>Силовые показатели</h3>
+            <p>
+              Учёт 1ПМ — одноповторного максимума —
+              и расчёт ориентировочных рабочих весов.
+            </p>
+          </article>
+
+          <article class="card feature-card">
+            <div class="feature-icon orange-text">▤</div>
+            <h3>Каталог упражнений</h3>
+            <p>
+              36 упражнений и 70 иллюстраций.
+              Информация о мышцах, типах движений и оборудовании.
+            </p>
+          </article>
+
+          <article class="card feature-card">
+            <div class="feature-icon yellow-text">⌕</div>
+            <h3>Поиск и фильтры</h3>
+            <p>
+              Поиск по каталогу и фильтрация упражнений
+              по доступным характеристикам.
+            </p>
+          </article>
+
+          <article class="card feature-card">
+            <div class="feature-icon teal-text">✧</div>
+            <h3>Генератор программ</h3>
+            <p>
+              4 цели, 2–6 дней тренировок в неделю,
+              11 видов оборудования и 9 ограничений здоровья.
+            </p>
+          </article>
+
+          <article class="card feature-card">
+            <div class="feature-icon blue-text">▣</div>
+            <h3>Планы и редактор</h3>
+            <p>
+              Сохранение созданных планов и редактирование
+              упражнений и параметров нагрузки.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- GALLERY -->
+    <section class="section gallery-section" id="gallery">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Интерфейс приложения</div>
+          <h2>Всё необходимое <span class="blue-text">под рукой</span></h2>
+          <p class="section-description">
+            Реальные экраны iOS-приложения: от профиля и каталога
+            до готовой программы и редактирования упражнений.
+          </p>
+        </div>
+
+        <div class="gallery-grid">
+
+          <article class="gallery-item gallery-item-wide">
+            <img
+              src="screenshots/hero/hero_2phones_plan.png"
+              alt="Два экрана приложения: тренировочный план и карточка упражнения"
+              loading="lazy">
+            <div class="gallery-caption">
+              <h3>План и техника</h3>
+              <p>Программа тренировок и подробная информация об упражнении.</p>
+            </div>
+          </article>
+
+          <article class="gallery-item">
+            <img
+              src="screenshots/framed/02_profile_params.png"
+              alt="Экран профиля с параметрами тела"
+              loading="lazy">
+            <div class="gallery-caption">
+              <h3>Профиль пользователя</h3>
+              <p>Основные данные и параметры тела.</p>
+            </div>
+          </article>
+
+          <article class="gallery-item">
+            <img
+              src="screenshots/framed/04_exercise_illustrations.png"
+              alt="Иллюстрации выполнения упражнений"
+              loading="lazy">
+            <div class="gallery-caption">
+              <h3>Иллюстрации упражнений</h3>
+              <p>Визуальное представление исходного положения и движения.</p>
+            </div>
+          </article>
+
+          <article class="gallery-item">
+            <img
+              src="screenshots/framed/10_plan_detail.png"
+              alt="Подробности готового тренировочного плана"
+              loading="lazy">
+            <div class="gallery-caption">
+              <h3>Готовая программа</h3>
+              <p>Структура занятий, подходы, повторения и отдых.</p>
+            </div>
+          </article>
+
+          <article class="gallery-item">
+            <img
+              src="screenshots/framed/11_plan_editor.png"
+              alt="Редактор параметров упражнения"
+              loading="lazy">
+            <div class="gallery-caption">
+              <h3>Редактор упражнений</h3>
+              <p>Настройка параметров упражнений в сохранённом плане.</p>
+            </div>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- CONSOLE -->
+    <section class="section" id="console">
+      <div class="container">
+
+        <div class="console-intro">
+          <div class="section-header" style="margin-bottom:0">
+            <div class="eyebrow">Вторая версия</div>
+            <h2>Консольная <span class="teal-text">версия</span></h2>
+            <p class="section-description">
+              Помимо iOS-приложения, проект включает консольную
+              версию с основными сценариями работы.
+            </p>
+          </div>
+
+          <span class="console-tag">C++ · SQLite</span>
+        </div>
+
+        <div class="console-grid">
+
+          <article class="console-item">
+            <img
+              src="screenshots/console/01_console_profiles.png"
+              alt="Консольная версия: выбор профиля"
+              loading="lazy">
+            <div class="console-caption">
+              <h3>01. Выбор профиля</h3>
+              <p>Работа с пользовательскими профилями.</p>
+            </div>
+          </article>
+
+          <article class="console-item">
+            <img
+              src="screenshots/console/02_console_catalog.png"
+              alt="Консольная версия: каталог упражнений"
+              loading="lazy">
+            <div class="console-caption">
+              <h3>02. Каталог упражнений</h3>
+              <p>Поиск и просмотр доступных упражнений.</p>
+            </div>
+          </article>
+
+          <article class="console-item">
+            <img
+              src="screenshots/console/03_console_plans.png"
+              alt="Консольная версия: список тренировочных планов"
+              loading="lazy">
+            <div class="console-caption">
+              <h3>03. Список планов</h3>
+              <p>Просмотр сохранённых программ тренировок.</p>
+            </div>
+          </article>
+
+        </div>
+
+        <div class="console-note">
+          <strong>Общая логика проекта:</strong>
+          консольная версия использует то же C++-ядро и SQLite,
+          что и основная система. При этом консольный интерфейс
+          не содержит графических иллюстраций упражнений.
+        </div>
+
+      </div>
+    </section>
+
+    <!-- STATISTICS -->
+    <section class="section stats-section" id="stats">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">В цифрах</div>
+          <h2>Проект в <span class="gradient-text">цифрах</span></h2>
+          <p class="section-description">
+            Ключевые количественные характеристики реализованной версии.
+          </p>
+        </div>
+
+        <div class="stats-grid">
+
+          <div class="stat-card">
+            <div class="stat-number">36</div>
+            <div class="stat-label">упражнений в каталоге</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-number">70</div>
+            <div class="stat-label">иллюстраций</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-number">4</div>
+            <div class="stat-label">цели тренировок</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-number">2–6</div>
+            <div class="stat-label">дней в неделю</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-number">11</div>
+            <div class="stat-label">видов оборудования</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-number">9</div>
+            <div class="stat-label">ограничений здоровья</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-number">65</div>
+            <div class="stat-label">автотестов iOS</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-number">2</div>
+            <div class="stat-label">версии приложения</div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ROADMAP -->
+    <section class="section" id="roadmap">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Развитие проекта</div>
+          <h2>Что можно <span class="blue-text">добавить дальше</span></h2>
+          <p class="section-description">
+            Возможные направления развития приложения после завершения
+            текущей реализации.
+          </p>
+        </div>
+
+        <div class="roadmap-label">
+          ◷ ПЛАНИРУЕТСЯ
+        </div>
+
+        <div class="roadmap-grid">
+
+          <article class="roadmap-item">
+            <div class="roadmap-icon">↗</div>
+            <div>
+              <h3>Дневник тренировок и прогресс</h3>
+              <p>
+                История выполненных занятий и отслеживание изменений
+                тренировочных показателей.
+              </p>
+            </div>
+          </article>
+
+          <article class="roadmap-item">
+            <div class="roadmap-icon">◷</div>
+            <div>
+              <h3>Напоминания и Apple Health</h3>
+              <p>
+                Уведомления о тренировках и интеграция
+                с экосистемой Apple Health.
+              </p>
+            </div>
+          </article>
+
+          <article class="roadmap-item">
+            <div class="roadmap-icon">▧</div>
+            <div>
+              <h3>Расширенный каталог и медиа</h3>
+              <p>
+                Дополнительные упражнения и расширенные
+                визуальные материалы.
+              </p>
+            </div>
+          </article>
+
+          <article class="roadmap-item">
+            <div class="roadmap-icon">⇧</div>
+            <div>
+              <h3>Экспорт и обмен планами</h3>
+              <p>
+                Возможность выгружать программы и делиться
+                тренировочными планами.
+              </p>
+            </div>
+          </article>
+
+        </div>
+
+        <p class="roadmap-disclaimer">
+          Важно: все перечисленные функции пока не реализованы
+          и являются планами дальнейшего развития проекта.
+        </p>
+      </div>
+    </section>
+
+    <!-- TEAM -->
+    <section class="section problem-section" id="team">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Авторы проекта</div>
+          <h2>Команда <span class="gradient-text">№5</span></h2>
+          <p class="section-description">
+            Учебная команда, работавшая над проектированием
+            и реализацией приложения «Тренировочный план».
+          </p>
+        </div>
+
+        <div class="team-grid">
+
+          <article class="team-card">
+            <div class="team-number">01 / DATABASE</div>
+            <h3>Ковалев Герман</h3>
+            <p>База данных</p>
+            <div class="team-line"></div>
+          </article>
+
+          <article class="team-card">
+            <div class="team-number">02 / DEVELOPMENT</div>
+            <h3>Белюк Евгений</h3>
+            <p>Логика приложения</p>
+            <div class="team-line"></div>
+          </article>
+
+          <article class="team-card">
+            <div class="team-number">03 / MARKETING</div>
+            <h3>Красовский Илья</h3>
+            <p>Маркетинг и презентация</p>
+            <div class="team-line"></div>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-section" id="repository">
+      <div class="container">
+        <div class="cta-box">
+
+          <div>
+            <div class="eyebrow">Открытый репозиторий</div>
+            <h2>Код и материалы <span class="gradient-text">проекта</span></h2>
+            <p>
+              Исходный код, презентация и материалы учебного проекта
+              доступны в репозитории GitHub.
+            </p>
+
+            <a class="cta-link"
+               href="https://github.com/eugenieoka/workout_programm_PPOIS"
+               target="_blank" rel="noopener noreferrer">
+              github.com/eugenieoka/workout_programm_PPOIS ↗
+            </a>
+          </div>
+
+          <div>
+            <a
+              class="qr-wrap"
+              href="https://github.com/eugenieoka/workout_programm_PPOIS"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Открыть репозиторий GitHub по QR-коду">
+              <img
+                src="brand/qr_repo.png"
+                alt="QR-код на репозиторий проекта GitHub"
+                loading="lazy">
+            </a>
+            <p class="qr-caption">
+              Наведи камеру, чтобы открыть репозиторий
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>
+        Команда №5 · Проектирование программного обеспечения
+        интеллектуальных систем · 2026
+      </p>
+
+      <a href="#home">Наверх ↑</a>
+    </div>
+  </footer>
+
+</body>
+</html>
+
