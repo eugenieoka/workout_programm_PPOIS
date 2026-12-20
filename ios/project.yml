@@ -1,0 +1,99 @@
+name: WorkoutPlanner
+
+options:
+  bundleIdPrefix: com.workoutplanner
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+configs:
+  Debug: debug
+  Release: release
+
+targets:
+  WorkoutCore:
+    type: library.static
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: ../src/core
+      - path: ../src/db
+      - path: ../src/app
+        excludes:
+          - AppOptions.cpp
+    settings:
+      base:
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/../include
+          - $(SRCROOT)/ThirdParty
+    dependencies:
+      - sdk: libsqlite3.tbd
+
+  WorkoutPlanner:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: WorkoutPlanner
+        excludes:
+          - Resources/ExerciseMedia
+      - path: WorkoutPlanner/Resources/ExerciseMedia
+        type: folder
+        buildPhase: resources
+      - path: ../data
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: WorkoutCore
+      - sdk: libsqlite3.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.workoutplanner.WorkoutPlanner
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Тренировочный план
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        SWIFT_VERSION: 5.0
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        SWIFT_OBJC_BRIDGING_HEADER: WorkoutPlanner/WorkoutPlanner-Bridging-Header.h
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/../include
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+      configs:
+        Debug:
+          ENABLE_TESTABILITY: YES
+
+  WorkoutPlannerTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: WorkoutPlannerTests
+    dependencies:
+      - target: WorkoutPlanner
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.workoutplanner.WorkoutPlannerTests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: 5.0
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/WorkoutPlanner.app/WorkoutPlanner
+        BUNDLE_LOADER: $(TEST_HOST)
+
+schemes:
+  WorkoutCore:
+    build:
+      targets:
+        WorkoutCore: all
+  WorkoutPlanner:
+    build:
+      targets:
+        WorkoutPlanner: all
+        WorkoutPlannerTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - WorkoutPlannerTests
