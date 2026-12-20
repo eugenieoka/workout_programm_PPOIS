@@ -1,5 +1,9 @@
 # Workout Planner
 
+<p align="center">
+  <img src="ios/WorkoutPlanner/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png" width="160" alt="Workout Planner app icon">
+</p>
+
 Workout Planner is a training-plan application built around a shared C++ core.
 It automatically builds an individual training plan from a user's experience
 level, goal, available time, health constraints, and available equipment. The

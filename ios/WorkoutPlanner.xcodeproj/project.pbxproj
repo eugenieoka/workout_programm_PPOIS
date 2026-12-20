@@ -69,6 +69,7 @@
 		B3BB99ADA8D7AD0A75EDA280 /* ExerciseDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0D22F510B4D616D75B6CB8 /* ExerciseDetailViewModel.swift */; };
 		B47F4A0F5CBBE04415C5C3D6 /* PlansViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75DC3AE9B214D7E2D13B99D4 /* PlansViewModelTests.swift */; };
 		BD839D628F9754A5222DD419 /* Exercise.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4559A9E6AD5BB164AE64262D /* Exercise.swift */; };
+		BDFC192AAC502280AA94AD76 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FDA02CBAA201DFF961B006B6 /* Assets.xcassets */; };
 		BF5A78864FC5FB6BA6747FBC /* LocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D994404E32B87EED77B2FEA8 /* LocalizationTests.swift */; };
 		C0BBC0966F71D7BCF1B68E2C /* ExerciseCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AE208D0E759EC9094582D05 /* ExerciseCatalog.swift */; };
 		C3FE28C98D446EA97E213FA4 /* PlanDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67B23BE7CA35D05880F7E432 /* PlanDetailViewModel.swift */; };
@@ -212,6 +213,7 @@
 		F87EC38FD9A168C7B42E8572 /* Plan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Plan.swift; sourceTree = "<group>"; };
 		F8D3F54F6F97AB72DAFB3EDD /* Database.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Database.cpp; sourceTree = "<group>"; };
 		FD7FDB3E6D48599273B577D9 /* PlanGenerator.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = PlanGenerator.cpp; sourceTree = "<group>"; };
+		FDA02CBAA201DFF961B006B6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FDDED2BE1F204C5B3127661E /* CatalogViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogViewModel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -536,6 +538,7 @@
 		EC8FA78664E41834A5DCB16E /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				FDA02CBAA201DFF961B006B6 /* Assets.xcassets */,
 				4EDAE5C0EB7CF352D0D397F6 /* ExerciseMedia */,
 			);
 			path = Resources;
@@ -679,6 +682,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BDFC192AAC502280AA94AD76 /* Assets.xcassets in Resources */,
 				65F1A03FE0DBD4308B5F541B /* ExerciseMedia in Resources */,
 				F229DB46F6D5C41993F61AE3 /* data in Resources */,
 			);
