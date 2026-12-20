@@ -7,9 +7,9 @@ core is exposed through a Russian-language console UI and an iOS SwiftUI app.
 
 ## Team #5
 
-- Member 1 - German Kovalev (Itamit12) - database work, documentation
-- Member 2 - Evgeny Belyuk (eugenieoka) - logic implementation, documentation
-- Member 3 - Ilya Krasovsky (svechof) - testing, marketing, documentation
+- Member 1 - German Kovalev (Itamit12) - database work; documentation
+- Member 2 - Evgeny Belyuk (eugenieoka) - logic, console UI, IOS UI implementation; documentation
+- Member 3 - Ilya Krasovsky (svechof) - marketing, IOS assets implementation; documentation
 
 ## Features
 
