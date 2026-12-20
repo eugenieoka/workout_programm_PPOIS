@@ -81,6 +81,10 @@ The iOS app stores its database at
 `Application Support/Workout/workout.db`. See [docs/ios.md](docs/ios.md) for
 architecture, screens, project layout, and CI details.
 
+## Demo
+
+https://github.com/user-attachments/assets/343a3e3b-8ab5-4aab-8e8d-681f78dead08
+
 ## Console UI
 
 The console UI is Russian-language and uses the UI-agnostic `WorkoutService`.
