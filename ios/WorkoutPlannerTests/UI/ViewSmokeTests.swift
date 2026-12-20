@@ -97,6 +97,47 @@ final class ViewSmokeTests: XCTestCase {
         }
     }
 
+    func testExerciseDetailRendersMediaSectionWithAndWithoutCatalog() async throws {
+        let seeded = try await makeSeededClient()
+        let pairExercise = try XCTUnwrap(
+            seeded.exercises.first { $0.name == "Barbell Back Squat" }
+        )
+        let singleFrameExercise = try XCTUnwrap(
+            seeded.exercises.first { $0.name == "Plank" }
+        )
+        let missingCatalog = ExerciseMediaCatalog(resourceDirectory: nil)
+
+        let controllers: [UIViewController] = [
+            host(NavigationStack {
+                ExerciseDetailView(
+                    exercise: pairExercise,
+                    profileId: nil,
+                    client: seeded.client
+                )
+            }),
+            host(NavigationStack {
+                ExerciseDetailView(
+                    exercise: singleFrameExercise,
+                    profileId: nil,
+                    client: seeded.client
+                )
+            }),
+            host(NavigationStack {
+                ExerciseDetailView(
+                    exercise: pairExercise,
+                    profileId: nil,
+                    client: seeded.client,
+                    mediaCatalog: missingCatalog
+                )
+            }),
+        ]
+
+        XCTAssertEqual(controllers.count, 3)
+        for controller in controllers {
+            XCTAssertNotNil(controller.view)
+        }
+    }
+
     private func host<V: View>(_ view: V) -> UIViewController {
         let controller = UIHostingController(rootView: view)
         controller.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)

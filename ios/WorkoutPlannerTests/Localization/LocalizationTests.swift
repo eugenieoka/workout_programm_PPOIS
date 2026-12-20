@@ -304,6 +304,39 @@ final class LocalizationTests: XCTestCase {
         )
     }
 
+    func testExerciseMediaStrings() {
+        XCTAssertEqual(WorkoutStrings.exerciseMediaSectionTitle, "Иллюстрации")
+        XCTAssertEqual(WorkoutStrings.exerciseMediaStartCaption, "Исходное положение")
+        XCTAssertEqual(WorkoutStrings.exerciseMediaPeakCaption, "Конечная позиция")
+        XCTAssertEqual(WorkoutStrings.exerciseMediaMainCaption, "Техника выполнения")
+        XCTAssertEqual(
+            WorkoutStrings.exerciseMediaCaption(for: .start),
+            "Исходное положение"
+        )
+        XCTAssertEqual(
+            WorkoutStrings.exerciseMediaCaption(for: .peak),
+            "Конечная позиция"
+        )
+        XCTAssertEqual(
+            WorkoutStrings.exerciseMediaCaption(for: .main),
+            "Техника выполнения"
+        )
+        XCTAssertEqual(
+            WorkoutStrings.exerciseMediaAccessibilityLabel(
+                exerciseName: ExerciseCatalog.localizedName(for: "Barbell Back Squat"),
+                phase: .start
+            ),
+            "Приседания со штангой: исходное положение"
+        )
+        XCTAssertEqual(
+            WorkoutStrings.exerciseMediaAccessibilityLabel(
+                exerciseName: ExerciseCatalog.localizedName(for: "Treadmill Run"),
+                phase: .main
+            ),
+            "Бег на дорожке: техника выполнения"
+        )
+    }
+
     func testExerciseFeaturesLabel() {
         XCTAssertEqual(
             WorkoutStrings.exerciseFeaturesLabel(for: makeExercise(name: "Bench Press")),

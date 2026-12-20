@@ -3,12 +3,18 @@ import SwiftUI
 struct ExerciseDetailView: View {
     @State private var viewModel: ExerciseDetailViewModel
 
-    init(exercise: Exercise, profileId: Int64?, client: WorkoutClientProtocol) {
+    init(
+        exercise: Exercise,
+        profileId: Int64?,
+        client: WorkoutClientProtocol,
+        mediaCatalog: ExerciseMediaCatalog = .shared
+    ) {
         _viewModel = State(
             initialValue: ExerciseDetailViewModel(
                 exercise: exercise,
                 profileId: profileId,
-                client: client
+                client: client,
+                mediaCatalog: mediaCatalog
             )
         )
     }
@@ -17,6 +23,9 @@ struct ExerciseDetailView: View {
         @Bindable var viewModel = viewModel
         let exercise = viewModel.exercise
         Form {
+            if let media = viewModel.media {
+                mediaSection(media, exerciseName: exercise.name)
+            }
             mainSection(exercise)
             if viewModel.hasProfile {
                 oneRepMaxSection
@@ -36,6 +45,44 @@ struct ExerciseDetailView: View {
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
         .errorAlert($viewModel.errorMessage)
+    }
+
+    private func mediaSection(_ media: ExerciseMedia, exerciseName: String) -> some View {
+        Section(WorkoutStrings.exerciseMediaSectionTitle) {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(media.frames.indices, id: \.self) { index in
+                    mediaFrame(media.frames[index], exerciseName: exerciseName)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func mediaFrame(_ frame: ExerciseMediaFrame, exerciseName: String) -> some View {
+        VStack(spacing: 6) {
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .overlay {
+                    Image(uiImage: frame.image)
+                        .resizable()
+                        .scaledToFit()
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(
+                    WorkoutStrings.exerciseMediaAccessibilityLabel(
+                        exerciseName: ExerciseCatalog.localizedName(for: exerciseName),
+                        phase: frame.phase
+                    )
+                )
+                .accessibilityAddTraits(.isImage)
+            Text(WorkoutStrings.exerciseMediaCaption(for: frame.phase))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func mainSection(_ exercise: Exercise) -> some View {

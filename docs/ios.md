@@ -29,7 +29,8 @@ and are localized only for display.
 | `ios/WorkoutPlanner/Features` | Profiles, catalog, plan generator, and saved-plan screens. |
 | `ios/WorkoutPlanner/Localization` | Russian strings, exercise catalog localization, and day recommendations. |
 | `ios/WorkoutPlanner/Support` | Shared formatting and small SwiftUI helpers. |
-| `ios/WorkoutPlannerTests` | Bridge, client, view-model, localization, and UI smoke tests. |
+| `ios/WorkoutPlanner/Resources/ExerciseMedia` | RepDB exercise illustrations and `manifest.json`. |
+| `ios/WorkoutPlannerTests` | Bridge, client, view-model, media, localization, and UI smoke tests. |
 
 ## Architecture
 
@@ -54,11 +55,21 @@ SwiftUI View
   access the bridge or database directly.
 - `MockWorkoutClient` provides an in-memory implementation for tests and UI
   smoke coverage.
+- `ExerciseMediaCatalog` loads the bundled `ExerciseMedia/manifest.json` and
+  resolves the canonical exercise name to decoded square illustrations.
 
 ## Database and resources
 
 - `data/` is added to the app bundle as a folder reference, preserving
   `migrations/`.
+- `WorkoutPlanner/Resources/ExerciseMedia/` is added as a folder reference,
+  preserving `manifest.json` and 70 WebP illustrations (512×512) in the app
+  bundle.
+- `manifest.json` maps all 36 canonical exercise names to a `start` + `peak`
+  frame pair, or a single `main` frame for `Plank` and `Treadmill Run`.
+- Missing or corrupt manifests, missing image files, and images that cannot be
+  decoded as squares are treated as unavailable media without crashing; the
+  detail screen simply omits the media section.
 - The live database is created at
   `Application Support/Workout/workout.db`.
 - On first launch the app creates the schema, applies migrations, and loads the
@@ -73,7 +84,10 @@ SwiftUI View
   manage one-rep maximum values.
 - **Catalog**: browse exercises, search by canonical or Russian names, filter
   by muscle group, equipment, kind, structure, and difficulty, and open an
-  exercise detail screen.
+  exercise detail screen. The detail screen shows square RepDB
+  `start`/`peak` illustrations (or one `main` illustration), Russian
+  accessibility labels for each pose, and pose captions.
+  The media section is hidden when the illustration is unavailable.
 - **Generator**: choose a profile and specialization focus, generate a weekly
   plan, review warmup/cooldown recommendations and approximate weights, and
   save multiple plans.
@@ -83,12 +97,14 @@ SwiftUI View
 
 The interface uses standard SwiftUI navigation, forms, lists, pickers,
 steppers, toggles, alerts, confirmation dialogs, SF Symbols, system colors, and
-Dynamic Type. There are no custom web-style layouts or image assets.
+Dynamic Type. The only bundled image assets are the RepDB exercise
+illustrations in `Resources/ExerciseMedia/`.
 
 ## Localization and formatting
 
 - `WorkoutStrings` contains Russian UI text, enum labels, validation messages,
-  and plan/status wording.
+  and plan/status wording, including exercise media captions and Russian
+  accessibility labels.
 - `ExerciseCatalog` maps all seeded exercise names to Russian display names and
   supports Russian/canonical search with `ё`/`е` normalization.
 - `DayLocalization` maps plan-day names and provides warmup/cooldown
@@ -128,8 +144,13 @@ The test target is hosted in the app and covers:
 - `WorkoutClient` mappings and in-memory plan flows;
 - session state, profile/catalog/generator/plan view models, and plan exercise
   editing;
-- Russian localization and formatting;
-- UI smoke coverage for the root screen and all feature screens.
+- exercise media: manifest coverage of all 36 canonical exercises, existence
+  and 512×512 decoding of all 70 WebP files, graceful handling of missing or
+  corrupt manifests/files, and media lookup for every exercise;
+- Russian localization and formatting, including media captions and
+  accessibility labels;
+- UI smoke coverage for the root screen, all feature screens, and the
+  exercise detail media section with and without available media.
 
 ## CI
 

@@ -65,6 +65,10 @@ enum WorkoutStrings {
     static let optionalEquipmentField = "Дополнительное оборудование"
     static let instructionsField = "Инструкции"
     static let videoField = "Видео"
+    static let exerciseMediaSectionTitle = "Иллюстрации"
+    static let exerciseMediaStartCaption = "Исходное положение"
+    static let exerciseMediaPeakCaption = "Конечная позиция"
+    static let exerciseMediaMainCaption = "Техника выполнения"
     static let oneRepMaxNotSet = "не задан"
     static let noSecondaryMuscles = "нет"
     static let exerciseFeaturesSectionTitle = "Особенности"
@@ -408,6 +412,21 @@ enum WorkoutStrings {
         case 2...4: return "\(years) года"
         default: return "\(years) лет"
         }
+    }
+
+    static func exerciseMediaCaption(for phase: ExerciseMediaPhase) -> String {
+        switch phase {
+        case .start: return exerciseMediaStartCaption
+        case .peak: return exerciseMediaPeakCaption
+        case .main: return exerciseMediaMainCaption
+        }
+    }
+
+    static func exerciseMediaAccessibilityLabel(
+        exerciseName: String,
+        phase: ExerciseMediaPhase
+    ) -> String {
+        "\(exerciseName): \(exerciseMediaCaption(for: phase).lowercased())"
     }
 
     static func exerciseFeaturesLabel(for exercise: Exercise) -> String {

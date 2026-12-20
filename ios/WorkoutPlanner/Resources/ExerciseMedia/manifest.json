@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "source": "RepDB",
+  "sourceURL": "https://repdb.co",
+  "datasetURL": "https://github.com/RepDB/exercise-dataset",
+  "license": "RepDB Free Tier License v1.0",
+  "attribution": "Exercise data by RepDB (repdb.co)",
+  "exercises": {
+    "Barbell Back Squat": {
+      "start": "squat-start.webp",
+      "peak": "squat-peak.webp"
+    },
+    "Overhead Press": {
+      "start": "ohp-start.webp",
+      "peak": "ohp-peak.webp"
+    },
+    "Bench Press": {
+      "start": "bench-press-start.webp",
+      "peak": "bench-press-peak.webp"
+    },
+    "Pull-up": {
+      "start": "pull-up-start.webp",
+      "peak": "pull-up-peak.webp"
+    },
+    "Deadlift": {
+      "start": "deadlift-start.webp",
+      "peak": "deadlift-peak.webp"
+    },
+    "Romanian Deadlift": {
+      "start": "romanian-deadlift-start.webp",
+      "peak": "romanian-deadlift-peak.webp"
+    },
+    "Front Squat": {
+      "start": "front-squat-start.webp",
+      "peak": "front-squat-peak.webp"
+    },
+    "Bulgarian Split Squat": {
+      "start": "bulgarian-split-squat-start.webp",
+      "peak": "bulgarian-split-squat-peak.webp"
+    },
+    "Walking Lunge": {
+      "start": "walking-lunge-start.webp",
+      "peak": "walking-lunge-peak.webp"
+    },
+    "Leg Press": {
+      "start": "leg-press-start.webp",
+      "peak": "leg-press-peak.webp"
+    },
+    "Leg Curl": {
+      "start": "leg-curl-start.webp",
+      "peak": "leg-curl-peak.webp"
+    },
+    "Leg Extension": {
+      "start": "leg-extension-start.webp",
+      "peak": "leg-extension-peak.webp"
+    },
+    "Standing Calf Raise": {
+      "start": "standing-calf-raise-start.webp",
+      "peak": "standing-calf-raise-peak.webp"
+    },
+    "Barbell Row": {
+      "start": "barbell-row-start.webp",
+      "peak": "barbell-row-peak.webp"
+    },
+    "Dumbbell Row": {
+      "start": "single-arm-db-row-start.webp",
+      "peak": "single-arm-db-row-peak.webp"
+    },
+    "Lat Pulldown": {
+      "start": "lat-pulldown-start.webp",
+      "peak": "lat-pulldown-peak.webp"
+    },
+    "Seated Cable Row": {
+      "start": "seated-cable-row-start.webp",
+      "peak": "seated-cable-row-peak.webp"
+    },
+    "Dips": {
+      "start": "dips-start.webp",
+      "peak": "dips-peak.webp"
+    },
+    "Push-up": {
+      "start": "push-up-start.webp",
+      "peak": "push-up-peak.webp"
+    },
+    "Plank": {
+      "main": "plank-main.webp"
+    },
+    "Hanging Leg Raise": {
+      "start": "hanging-leg-raise-start.webp",
+      "peak": "hanging-leg-raise-peak.webp"
+    },
+    "Face Pull": {
+      "start": "face-pull-start.webp",
+      "peak": "face-pull-peak.webp"
+    },
+    "Lateral Raise": {
+      "start": "lateral-raise-start.webp",
+      "peak": "lateral-raise-peak.webp"
+    },
+    "Dumbbell Bicep Curl": {
+      "start": "bicep-curl-start.webp",
+      "peak": "bicep-curl-peak.webp"
+    },
+    "Triceps Pushdown": {
+      "start": "tricep-pushdown-start.webp",
+      "peak": "tricep-pushdown-peak.webp"
+    },
+    "Treadmill Run": {
+      "main": "treadmill-running-main.webp"
+    },
+    "Rowing Machine": {
+      "start": "rowing-machine-start.webp",
+      "peak": "rowing-machine-peak.webp"
+    },
+    "Dumbbell Bench Press": {
+      "start": "db-bench-press-start.webp",
+      "peak": "db-bench-press-peak.webp"
+    },
+    "Incline Dumbbell Press": {
+      "start": "incline-db-press-start.webp",
+      "peak": "incline-db-press-peak.webp"
+    },
+    "Dumbbell Shoulder Press": {
+      "start": "dumbbell-shoulder-press-start.webp",
+      "peak": "dumbbell-shoulder-press-peak.webp"
+    },
+    "Machine Chest Press": {
+      "start": "chest-press-machine-start.webp",
+      "peak": "chest-press-machine-peak.webp"
+    },
+    "Cable Fly": {
+      "start": "cable-fly-start.webp",
+      "peak": "cable-fly-peak.webp"
+    },
+    "Chin-up": {
+      "start": "chin-ups-start.webp",
+      "peak": "chin-ups-peak.webp"
+    },
+    "Goblet Squat": {
+      "start": "goblet-squat-start.webp",
+      "peak": "goblet-squat-peak.webp"
+    },
+    "Barbell Hip Thrust": {
+      "start": "hip-thrust-start.webp",
+      "peak": "hip-thrust-peak.webp"
+    },
+    "Incline Barbell Bench Press": {
+      "start": "incline-bench-press-start.webp",
+      "peak": "incline-bench-press-peak.webp"
+    }
+  }
+}

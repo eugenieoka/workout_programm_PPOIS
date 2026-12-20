@@ -36,6 +36,11 @@ targets:
     deploymentTarget: "18.0"
     sources:
       - path: WorkoutPlanner
+        excludes:
+          - Resources/ExerciseMedia
+      - path: WorkoutPlanner/Resources/ExerciseMedia
+        type: folder
+        buildPhase: resources
       - path: ../data
         type: folder
         buildPhase: resources
