@@ -18,6 +18,35 @@ cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
 
+## iOS app
+
+The SwiftUI app is in `ios/` and targets iOS 18 or later. It reuses the C++
+`WorkoutService` through an Objective-C++ bridge and bundles the shared
+`data/` schema, migrations, and seed files.
+
+Requirements: macOS with Xcode and an iOS 18 SDK, plus XcodeGen:
+
+```bash
+brew install xcodegen
+cd ios
+xcodegen generate
+open WorkoutPlanner.xcodeproj
+```
+
+Run the iOS tests from `ios/`:
+
+```bash
+xcodebuild test \
+  -project WorkoutPlanner.xcodeproj \
+  -scheme WorkoutPlanner \
+  -destination 'platform=iOS Simulator,name=iPhone 16' \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+The app stores its database at `Application Support/Workout/workout.db`.
+See [docs/ios.md](docs/ios.md) for architecture, screens, project layout, and
+CI details.
+
 ## Console UI
 
 ```bash

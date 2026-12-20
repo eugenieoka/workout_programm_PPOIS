@@ -30,3 +30,17 @@ build/
 bin/
 obj/
 cmake-build-*/
+
+# Xcode
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcresult
+ios/build/
+ios/DerivedData/
+
+# Local databases
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

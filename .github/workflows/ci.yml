@@ -1,33 +1,66 @@
-name: CI 
+name: CI
 
 on:
   push:
-    branches: [ "main" ] 
+    branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
 
 jobs:
-  build:
+  cpp:
+    name: C++ (Linux)
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    - name: Install dependencies (SQLite3)
-      # Install the libraries required for database work
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y libsqlite3-dev
+      - name: Install dependencies (SQLite3)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsqlite3-dev
 
-    - name: Configure CMake
-      # Create the build directory and generate build files
-      run: cmake -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=Release
+      - name: Configure CMake
+        run: cmake -B ${{ github.workspace }}/build -DCMAKE_BUILD_TYPE=Release
 
-    - name: Build
-      # Build the project
-      run: cmake --build ${{github.workspace}}/build --config Release
+      - name: Build
+        run: cmake --build ${{ github.workspace }}/build --config Release
 
-    - name: Run Tests
-      working-directory: ${{github.workspace}}/build
-      run: ctest --output-on-failure -C Release
+      - name: Run tests
+        working-directory: ${{ github.workspace }}/build
+        run: ctest --output-on-failure -C Release
+
+  ios:
+    name: iOS (macOS)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Run tests
+        working-directory: ios
+        run: |
+          DEVICE_UDID=$(xcrun simctl list devices available \
+            | sed -n 's/^[[:space:]]*iPhone[^(]* (\([0-9A-F-]*\)).*/\1/p' \
+            | head -n 1)
+          if [ -z "$DEVICE_UDID" ]; then
+            echo "No available iPhone simulator found"
+            exit 1
+          fi
+          echo "Using simulator: $DEVICE_UDID"
+          xcodebuild test \
+            -project WorkoutPlanner.xcodeproj \
+            -scheme WorkoutPlanner \
+            -destination "platform=iOS Simulator,id=$DEVICE_UDID" \
+            CODE_SIGNING_ALLOWED=NO
