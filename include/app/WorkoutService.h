@@ -62,7 +62,8 @@ public:
                               bool isActive,
                               const std::string& notes = {});
     bool updatePlanExercise(int64_t planId, int dayIndex, int position,
-                            int sets, int reps, int restSec,
+                            int sets, std::optional<int> reps,
+                            std::optional<int> durationSec, int restSec,
                             std::optional<double> weightKg);
     bool activatePlan(int64_t planId);
     bool deletePlan(int64_t planId);

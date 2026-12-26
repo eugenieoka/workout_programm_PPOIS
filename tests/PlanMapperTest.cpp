@@ -98,9 +98,19 @@ TEST_F(PlanMapperTest, FromGeneratedPlanWritesZeroBasedIndices) {
             EXPECT_EQ(exercise.position, static_cast<int>(position));
             EXPECT_EQ(exercise.exerciseId, source.exerciseId);
             EXPECT_EQ(exercise.sets, source.sets);
-            EXPECT_EQ(exercise.reps, source.reps);
+            if (source.measurement == core::ExerciseMeasurement::Duration) {
+                EXPECT_FALSE(exercise.reps.has_value());
+                ASSERT_TRUE(exercise.durationSec.has_value());
+                EXPECT_EQ(*exercise.durationSec, source.durationSec);
+                EXPECT_FALSE(exercise.weightKg.has_value());
+            } else {
+                ASSERT_TRUE(exercise.reps.has_value());
+                EXPECT_EQ(*exercise.reps, source.reps);
+                EXPECT_FALSE(exercise.durationSec.has_value());
+                EXPECT_EQ(exercise.weightKg.has_value(),
+                          source.weightKg.has_value());
+            }
             EXPECT_EQ(exercise.restSec, source.restSec);
-            EXPECT_FALSE(exercise.weightKg.has_value());
             EXPECT_TRUE(exercise.notes.empty());
         }
     }
@@ -143,13 +153,27 @@ TEST_F(PlanMapperTest, RoundTripPreservesOrderAndNames) {
         for (std::size_t position = 0;
              position < info.days[dayIndex].exercises.size(); ++position) {
             const PlanExerciseInfo& exercise = info.days[dayIndex].exercises[position];
+            const infra::PlanExerciseRecord& stored =
+                loaded->days[dayIndex].exercises[position];
             EXPECT_EQ(exercise.position, static_cast<int>(position));
-            EXPECT_EQ(exercise.exerciseId,
-                      loaded->days[dayIndex].exercises[position].exerciseId);
+            EXPECT_EQ(exercise.exerciseId, stored.exerciseId);
             const auto nameIt = names.find(exercise.exerciseId);
             ASSERT_NE(nameIt, names.end());
             EXPECT_EQ(exercise.exerciseName, nameIt->second);
-            EXPECT_FALSE(exercise.weightKg.has_value());
+            if (stored.durationSec) {
+                EXPECT_EQ(exercise.measurement,
+                          core::ExerciseMeasurement::Duration);
+                EXPECT_EQ(exercise.reps, 0);
+                ASSERT_TRUE(exercise.durationSec.has_value());
+                EXPECT_EQ(*exercise.durationSec, *stored.durationSec);
+            } else {
+                EXPECT_EQ(exercise.measurement,
+                          core::ExerciseMeasurement::Reps);
+                EXPECT_EQ(exercise.reps, stored.reps.value_or(0));
+                EXPECT_FALSE(exercise.durationSec.has_value());
+            }
+            EXPECT_EQ(exercise.weightKg.has_value(),
+                      stored.weightKg.has_value());
             EXPECT_TRUE(exercise.notes.empty());
         }
     }
@@ -209,6 +233,14 @@ TEST_F(PlanMapperTest, FromGeneratedPlanPreservesCalculatedWeight) {
                 plan.getDays()[dayIndex].exercises[position];
             const infra::PlanExerciseRecord& mapped =
                 record.days[dayIndex].exercises[position];
+            if (source.measurement == core::ExerciseMeasurement::Duration) {
+                EXPECT_FALSE(source.weightKg.has_value());
+                EXPECT_FALSE(mapped.weightKg.has_value());
+                ASSERT_TRUE(mapped.durationSec.has_value());
+                EXPECT_EQ(*mapped.durationSec, source.durationSec);
+                EXPECT_FALSE(mapped.reps.has_value());
+                continue;
+            }
             ASSERT_TRUE(source.weightKg.has_value());
             EXPECT_DOUBLE_EQ(*source.weightKg, 85.0);
             ASSERT_TRUE(mapped.weightKg.has_value());
@@ -233,6 +265,84 @@ TEST_F(PlanMapperTest, RejectsInvalidWeight) {
     const core::WorkoutPlan plan({day});
     EXPECT_THROW(
         PlanMapper::fromGeneratedPlan(plan, 1, "Invalid Weight",
+                                      core::TrainingGoal::Strength, 1, false),
+        std::invalid_argument);
+}
+
+TEST_F(PlanMapperTest, RoundTripPreservesDurationExercise) {
+    core::UserConstraints constraints;
+    const auto profile = core::UserProfile::create(
+        "Timed User", 30, core::Gender::Male, 180.0, 80.0,
+        core::ExperienceLevel::Intermediate, core::TrainingGoal::Strength,
+        core::TrainingFrequency::Days3, constraints, -1.0, 24);
+    ASSERT_TRUE(profile.has_value());
+    const int64_t userId = infra::UserRepository(*db).save(*profile);
+
+    infra::PlanRecord record;
+    record.userId = userId;
+    record.name = "Timed";
+    record.daysPerWeek = 1;
+
+    infra::PlanDayRecord day;
+    day.dayIndex = 0;
+    day.name = "Day A";
+
+    infra::PlanExerciseRecord plank;
+    plank.exerciseId = 20;
+    plank.position = 0;
+    plank.sets = 3;
+    plank.durationSec = 45;
+    plank.restSec = 30;
+
+    infra::PlanExerciseRecord pullUp;
+    pullUp.exerciseId = 4;
+    pullUp.position = 1;
+    pullUp.sets = 4;
+    pullUp.reps = 8;
+    pullUp.restSec = 90;
+
+    day.exercises = {plank, pullUp};
+    record.days = {day};
+
+    infra::PlanRepository plans(*db);
+    const int64_t planId = plans.save(record);
+    ASSERT_GT(planId, 0);
+
+    const auto loaded = plans.findById(planId);
+    ASSERT_TRUE(loaded.has_value());
+    const std::map<core::ExerciseId, std::string> names{
+        {4, "Pull-up"}, {20, "Plank"}};
+    const PlanInfo info = PlanMapper::toPlanInfo(*loaded, names);
+    ASSERT_EQ(info.days.size(), 1u);
+    ASSERT_EQ(info.days[0].exercises.size(), 2u);
+
+    const PlanExerciseInfo& storedPlank = info.days[0].exercises[0];
+    EXPECT_EQ(storedPlank.measurement, core::ExerciseMeasurement::Duration);
+    EXPECT_EQ(storedPlank.reps, 0);
+    ASSERT_TRUE(storedPlank.durationSec.has_value());
+    EXPECT_EQ(*storedPlank.durationSec, 45);
+    EXPECT_FALSE(storedPlank.weightKg.has_value());
+
+    const PlanExerciseInfo& storedPullUp = info.days[0].exercises[1];
+    EXPECT_EQ(storedPullUp.measurement, core::ExerciseMeasurement::Reps);
+    EXPECT_EQ(storedPullUp.reps, 8);
+    EXPECT_FALSE(storedPullUp.durationSec.has_value());
+}
+
+TEST_F(PlanMapperTest, RejectsInvalidDurationExercise) {
+    core::PlanDay day;
+    day.name = "Day A";
+    core::PlannedExercise exercise;
+    exercise.exerciseId = 20;
+    exercise.sets = 3;
+    exercise.measurement = core::ExerciseMeasurement::Duration;
+    exercise.durationSec = 0;
+    exercise.restSec = 30;
+    day.exercises.push_back(exercise);
+
+    const core::WorkoutPlan plan({day});
+    EXPECT_THROW(
+        PlanMapper::fromGeneratedPlan(plan, 1, "Invalid Duration",
                                       core::TrainingGoal::Strength, 1, false),
         std::invalid_argument);
 }

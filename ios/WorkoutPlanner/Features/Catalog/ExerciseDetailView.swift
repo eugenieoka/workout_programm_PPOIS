@@ -27,7 +27,7 @@ struct ExerciseDetailView: View {
                 mediaSection(media, exerciseName: exercise.name)
             }
             mainSection(exercise)
-            if viewModel.hasProfile {
+            if viewModel.hasProfile && exercise.supportsOneRepMax {
                 oneRepMaxSection
             }
             if hasFeatures(exercise) {
@@ -105,6 +105,10 @@ struct ExerciseDetailView: View {
             InfoRow(
                 label: WorkoutStrings.kindField,
                 value: WorkoutStrings.kindLabel(exercise.kind)
+            )
+            InfoRow(
+                label: WorkoutStrings.measurementField,
+                value: WorkoutStrings.measurementLabel(exercise.measurement)
             )
             InfoRow(
                 label: WorkoutStrings.purposeField,

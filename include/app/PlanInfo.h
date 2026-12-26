@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "core/Exercise.h"
 #include "core/Types.h"
 #include "core/User.h"
 
@@ -20,7 +21,9 @@ struct PlanExerciseInfo {
     core::ExerciseId exerciseId = -1;
     std::string exerciseName;
     int sets = 0;
+    core::ExerciseMeasurement measurement = core::ExerciseMeasurement::Reps;
     int reps = 0;
+    std::optional<int> durationSec;
     int restSec = 0;
     std::optional<double> weightKg;
     std::string notes;

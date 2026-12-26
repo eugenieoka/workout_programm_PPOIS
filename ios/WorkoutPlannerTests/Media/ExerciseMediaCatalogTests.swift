@@ -9,9 +9,9 @@ final class ExerciseMediaCatalogTests: XCTestCase {
         let manifest = try XCTUnwrap(catalog.manifest)
         let canonicalNames = Set(ExerciseCatalog.entries.map(\.canonicalName))
 
-        XCTAssertEqual(canonicalNames.count, 36)
+        XCTAssertEqual(canonicalNames.count, 58)
         XCTAssertEqual(Set(manifest.exercises.keys), canonicalNames)
-        XCTAssertEqual(manifest.exercises.count, 36)
+        XCTAssertEqual(manifest.exercises.count, 58)
         XCTAssertEqual(manifest.source, "RepDB")
         XCTAssertEqual(manifest.sourceURL, "https://repdb.co")
         XCTAssertEqual(
@@ -29,7 +29,8 @@ final class ExerciseMediaCatalogTests: XCTestCase {
                 localization.canonicalName
             )
             switch localization.canonicalName {
-            case "Plank", "Treadmill Run":
+            case "Plank", "Treadmill Run", "Side Plank", "Stationary Bike",
+                 "90/90 Hold", "Cat-Cow":
                 XCTAssertNotNil(record.main, localization.canonicalName)
                 XCTAssertNil(record.start, localization.canonicalName)
                 XCTAssertNil(record.peak, localization.canonicalName)
@@ -79,8 +80,8 @@ final class ExerciseMediaCatalogTests: XCTestCase {
             }
         }
 
-        XCTAssertEqual(frameCount, 70)
-        XCTAssertEqual(referencedFileNames.count, 70)
+        XCTAssertEqual(frameCount, 110)
+        XCTAssertEqual(referencedFileNames.count, 110)
 
         let filesInDirectory = try FileManager.default.contentsOfDirectory(
             at: resourceDirectory,
@@ -136,12 +137,12 @@ final class ExerciseMediaCatalogTests: XCTestCase {
         XCTAssertNil(corruptFileCatalog.media(for: "Bench Press"))
     }
 
-    func testViewModelFindsMediaForAll36Exercises() async throws {
+    func testViewModelFindsMediaForAll58Exercises() async throws {
         let resourceURL = try XCTUnwrap(Bundle.main.resourceURL)
         let dataDirectory = resourceURL.appendingPathComponent("data", isDirectory: true).path
         let client = try WorkoutClient(databasePath: ":memory:", dataDir: dataDirectory)
         let exercises = try await client.listExercises(filter: nil)
-        XCTAssertEqual(exercises.count, 36)
+        XCTAssertEqual(exercises.count, 58)
 
         let catalog = ExerciseMediaCatalog(bundle: .main)
         for localization in ExerciseCatalog.entries {
@@ -190,7 +191,8 @@ final class ExerciseMediaCatalogTests: XCTestCase {
 
     private func expectedPhases(for canonicalName: String) -> [ExerciseMediaPhase] {
         switch canonicalName {
-        case "Plank", "Treadmill Run":
+        case "Plank", "Treadmill Run", "Side Plank", "Stationary Bike",
+             "90/90 Hold", "Cat-Cow":
             return [.main]
         default:
             return [.start, .peak]
@@ -238,6 +240,7 @@ final class ExerciseMediaCatalogTests: XCTestCase {
             secondaryMuscles: [],
             structure: .compound,
             kind: .resistance,
+            measurement: .reps,
             purposeType: .main,
             movementPattern: .pushHorizontal,
             requiredEquipment: .barbell,

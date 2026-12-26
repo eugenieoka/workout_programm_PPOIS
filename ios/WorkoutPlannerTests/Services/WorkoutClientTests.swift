@@ -56,12 +56,14 @@ final class WorkoutClientTests: XCTestCase {
         XCTAssertEqual(updated.createdAt, profile.createdAt)
 
         let allExercises = try await client.listExercises(filter: nil)
-        XCTAssertEqual(allExercises.count, 36)
+        XCTAssertEqual(allExercises.count, 58)
+        XCTAssertEqual(allExercises.filter(\.isDurationBased).count, 8)
+        XCTAssertEqual(allExercises.filter(\.supportsOneRepMax).count, 50)
 
         var nameFilter = ExerciseFilter()
         nameFilter.nameContains = "BENCH"
         let benchExercises = try await client.listExercises(filter: nameFilter)
-        XCTAssertEqual(benchExercises.count, 3)
+        XCTAssertEqual(benchExercises.count, 5)
 
         var chestFilter = ExerciseFilter()
         chestFilter.primaryMuscle = .chestUpper
@@ -76,8 +78,16 @@ final class WorkoutClientTests: XCTestCase {
         XCTAssertEqual(Set(benchPress.secondaryMuscles), [.shouldersFront, .armsTriceps])
         XCTAssertEqual(benchPress.requiredEquipment, [.barbell, .bench])
         XCTAssertEqual(benchPress.structure, .compound)
+        XCTAssertEqual(benchPress.measurement, .reps)
         XCTAssertEqual(benchPress.movementPattern, .pushHorizontal)
         XCTAssertEqual(benchPress.selectionPriority, 100)
+
+        let plankExerciseValue = try await client.getExercise(id: 20)
+        let plankExercise = try XCTUnwrap(plankExerciseValue)
+        XCTAssertEqual(plankExercise.name, "Plank")
+        XCTAssertEqual(plankExercise.measurement, .duration)
+        XCTAssertTrue(plankExercise.isDurationBased)
+        XCTAssertFalse(plankExercise.supportsOneRepMax)
 
         let missingExercise = try await client.getExercise(id: 999_999)
         XCTAssertNil(missingExercise)
@@ -118,7 +128,19 @@ final class WorkoutClientTests: XCTestCase {
 
         let generatedExercises = generated.days.flatMap(\.exercises)
         XCTAssertFalse(generatedExercises.isEmpty)
-        XCTAssertTrue(generatedExercises.allSatisfy { $0.sets == 4 && $0.reps == 5 && $0.restSec == 270 })
+        XCTAssertTrue(generatedExercises.allSatisfy { $0.sets == 4 && $0.restSec == 270 })
+        XCTAssertTrue(generatedExercises.contains { $0.measurement == .duration })
+        for entry in generatedExercises {
+            if entry.measurement == .duration {
+                XCTAssertEqual(entry.reps, 0)
+                XCTAssertNotNil(entry.durationSec)
+                XCTAssertGreaterThan(entry.durationSec ?? 0, 0)
+                XCTAssertNil(entry.weightKg)
+            } else {
+                XCTAssertEqual(entry.reps, 5)
+                XCTAssertNil(entry.durationSec)
+            }
+        }
         let squatEntries = generatedExercises.filter { $0.exerciseId == 1 }
         XCTAssertFalse(squatEntries.isEmpty)
         for entry in squatEntries {
@@ -154,6 +176,7 @@ final class WorkoutClientTests: XCTestCase {
             position: 0,
             sets: 5,
             reps: 3,
+            durationSec: nil,
             restSec: 180,
             weightKg: 90
         )
@@ -177,10 +200,41 @@ final class WorkoutClientTests: XCTestCase {
             position: 0,
             sets: 3,
             reps: 8,
+            durationSec: nil,
             restSec: 60,
             weightKg: nil
         )
         XCTAssertFalse(missingUpdate)
+
+        let editedDuration = try XCTUnwrap(
+            editedPlan.days.flatMap(\.exercises).first { $0.measurement == .duration }
+        )
+        let durationDayIndex = try XCTUnwrap(
+            editedPlan.days.first { day in
+                day.exercises.contains { $0.position == editedDuration.position } &&
+                    day.exercises.contains { $0.exerciseId == editedDuration.exerciseId }
+            }?.dayIndex
+        )
+        let durationUpdated = try await client.updatePlanExercise(
+            planId: planId,
+            dayIndex: durationDayIndex,
+            position: editedDuration.position,
+            sets: 3,
+            reps: nil,
+            durationSec: 50,
+            restSec: 45,
+            weightKg: nil
+        )
+        XCTAssertTrue(durationUpdated)
+        let durationPlanValue = try await client.getPlan(id: planId)
+        let durationPlan = try XCTUnwrap(durationPlanValue)
+        let durationExercise = try XCTUnwrap(
+            durationPlan.exercise(dayIndex: durationDayIndex, position: editedDuration.position)
+        )
+        XCTAssertEqual(durationExercise.measurement, .duration)
+        XCTAssertEqual(durationExercise.reps, 0)
+        XCTAssertEqual(durationExercise.durationSec, 50)
+        XCTAssertNil(durationExercise.weightKg)
 
         do {
             _ = try await client.updatePlanExercise(
@@ -189,6 +243,7 @@ final class WorkoutClientTests: XCTestCase {
                 position: 0,
                 sets: 0,
                 reps: 8,
+                durationSec: nil,
                 restSec: 60,
                 weightKg: nil
             )
@@ -339,6 +394,7 @@ final class WorkoutClientTests: XCTestCase {
             position: 0,
             sets: 5,
             reps: 6,
+            durationSec: nil,
             restSec: 90,
             weightKg: nil
         )
@@ -355,6 +411,92 @@ final class WorkoutClientTests: XCTestCase {
         XCTAssertTrue(deleted)
         let plansAfterDelete = try await mock.listPlans(profileId: profileId)
         XCTAssertTrue(plansAfterDelete.isEmpty)
+
+        let plank = try XCTUnwrap(exercises.first { $0.name == "Plank" })
+        let durationMock = MockWorkoutClient(exercises: [plank])
+        var durationForm = ProfileFormData()
+        durationForm.name = "Длительность"
+        let durationProfileId = try await durationMock.saveProfile(durationForm)
+        let durationGenerated = try await durationMock.generatePlan(
+            profileId: durationProfileId,
+            focus: .none
+        )
+        let generatedEntry = try XCTUnwrap(
+            durationGenerated.days.first?.exercises.first
+        )
+        XCTAssertEqual(generatedEntry.measurement, .duration)
+        XCTAssertEqual(generatedEntry.reps, 0)
+        XCTAssertEqual(generatedEntry.durationSec, plank.estimatedSetDurationSec)
+        XCTAssertNil(generatedEntry.weightKg)
+        XCTAssertTrue(durationGenerated.days.allSatisfy { day in
+            day.exercises.allSatisfy { $0.measurement == .duration }
+        })
+
+        let durationPlanId = try await durationMock.saveGeneratedPlan(
+            durationGenerated,
+            profileId: durationProfileId,
+            name: "Длительность",
+            isActive: true,
+            notes: ""
+        )
+        let durationUpdated = try await durationMock.updatePlanExercise(
+            planId: durationPlanId,
+            dayIndex: 0,
+            position: 0,
+            sets: 3,
+            reps: nil,
+            durationSec: 45,
+            restSec: 30,
+            weightKg: nil
+        )
+        XCTAssertTrue(durationUpdated)
+        let durationPlanValue = try await durationMock.getPlan(id: durationPlanId)
+        let durationPlan = try XCTUnwrap(durationPlanValue)
+        let durationExercise = try XCTUnwrap(durationPlan.days.first?.exercises.first)
+        XCTAssertEqual(durationExercise.measurement, .duration)
+        XCTAssertEqual(durationExercise.sets, 3)
+        XCTAssertEqual(durationExercise.reps, 0)
+        XCTAssertEqual(durationExercise.durationSec, 45)
+        XCTAssertEqual(durationExercise.restSec, 30)
+        XCTAssertNil(durationExercise.weightKg)
+
+        let invalidDurationEdits: [(Int?, Int?, Double?)] = [
+            (nil, 0, nil),
+            (nil, 3601, nil),
+            (nil, nil, nil),
+            (10, 45, nil),
+            (nil, 45, 10),
+        ]
+        for (reps, durationSec, weightKg) in invalidDurationEdits {
+            do {
+                _ = try await durationMock.updatePlanExercise(
+                    planId: durationPlanId,
+                    dayIndex: 0,
+                    position: 0,
+                    sets: 3,
+                    reps: reps,
+                    durationSec: durationSec,
+                    restSec: 30,
+                    weightKg: weightKg
+                )
+                XCTFail("Expected validation error for duration edit")
+            } catch let error as WorkoutError {
+                XCTAssertEqual(error, .validation(code: nil))
+            }
+        }
+        do {
+            try await durationMock.setOneRepMax(
+                profileId: durationProfileId,
+                exerciseId: plank.id,
+                weightKg: 10
+            )
+            XCTFail("Expected unsupported measurement error")
+        } catch let error as WorkoutError {
+            XCTAssertEqual(error, .unsupportedMeasurement)
+            XCTAssertEqual(error.message, WorkoutStrings.errorUnsupportedMeasurement)
+        }
+        let maxesAfterUnsupported = try await durationMock.listOneRepMaxes(profileId: durationProfileId)
+        XCTAssertTrue(maxesAfterUnsupported.isEmpty)
 
         mock.errorToThrow = .database
         do {

@@ -3,9 +3,9 @@ import XCTest
 
 final class LocalizationTests: XCTestCase {
     func testExerciseCatalogCoversAllExercises() {
-        XCTAssertEqual(ExerciseCatalog.entries.count, 36)
-        XCTAssertEqual(Set(ExerciseCatalog.entries.map(\.canonicalName)).count, 36)
-        XCTAssertEqual(Set(ExerciseCatalog.entries.map(\.russianName)).count, 36)
+        XCTAssertEqual(ExerciseCatalog.entries.count, 58)
+        XCTAssertEqual(Set(ExerciseCatalog.entries.map(\.canonicalName)).count, 58)
+        XCTAssertEqual(Set(ExerciseCatalog.entries.map(\.russianName)).count, 58)
         XCTAssertTrue(
             ExerciseCatalog.entries.allSatisfy {
                 !$0.canonicalName.isEmpty && !$0.russianName.isEmpty && !$0.aliases.isEmpty
@@ -22,6 +22,11 @@ final class LocalizationTests: XCTestCase {
             "Жим штанги лёжа на наклонной скамье"
         )
         XCTAssertEqual(ExerciseCatalog.localizedName(for: "Treadmill Run"), "Бег на дорожке")
+        XCTAssertEqual(ExerciseCatalog.localizedName(for: "Side Plank"), "Боковая планка")
+        XCTAssertEqual(
+            ExerciseCatalog.localizedName(for: "World's Greatest Stretch"),
+            "Лучшая растяжка"
+        )
         XCTAssertEqual(
             ExerciseCatalog.localizedName(for: "Unknown Exercise"),
             "Unknown Exercise"
@@ -160,6 +165,10 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(
             ExerciseKind.allCases.map(WorkoutStrings.kindLabel),
             ["силовое", "олимпийское", "кардио", "мобильность"]
+        )
+        XCTAssertEqual(
+            ExerciseMeasurement.allCases.map(WorkoutStrings.measurementLabel),
+            ["повторения", "длительность"]
         )
         XCTAssertEqual(
             PurposeType.allCases.map(WorkoutStrings.purposeLabel),
@@ -396,6 +405,10 @@ final class LocalizationTests: XCTestCase {
             WorkoutFormat.prescription(sets: 4, reps: 5, restSec: 270),
             "4 × 5 · отдых 270 сек"
         )
+        XCTAssertEqual(
+            WorkoutFormat.prescription(sets: 3, durationSec: 45, restSec: 60),
+            "3 × 45 сек · отдых 60 сек"
+        )
         XCTAssertEqual(WorkoutFormat.approximateWeight(85), "вес ≈ 85 кг")
         XCTAssertEqual(WorkoutFormat.daysPerWeek(1), "1 день в неделю")
         XCTAssertEqual(WorkoutFormat.daysPerWeek(2), "2 дня в неделю")
@@ -408,7 +421,9 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(WorkoutStrings.deletePlanTitle, "Удалить план?")
         XCTAssertEqual(WorkoutStrings.setsField, "Подходы")
         XCTAssertEqual(WorkoutStrings.repsField, "Повторения")
+        XCTAssertEqual(WorkoutStrings.durationField, "Длительность подхода, с")
         XCTAssertEqual(WorkoutStrings.restField, "Отдых")
+        XCTAssertEqual(WorkoutStrings.measurementField, "Измерение")
         XCTAssertEqual(WorkoutStrings.specifyWeight, "Указать вес")
         XCTAssertEqual(
             WorkoutStrings.validationPlanSets,
@@ -417,6 +432,10 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(
             WorkoutStrings.validationPlanReps,
             "Количество повторений — от 1 до 100."
+        )
+        XCTAssertEqual(
+            WorkoutStrings.validationPlanDuration,
+            "Длительность подхода — от 1 до 3600 секунд."
         )
         XCTAssertEqual(
             WorkoutStrings.validationPlanRest,
@@ -443,6 +462,15 @@ final class LocalizationTests: XCTestCase {
         )
         XCTAssertEqual(WorkoutError.database.message, WorkoutStrings.errorDatabase)
         XCTAssertEqual(WorkoutError.emptyPlan.message, WorkoutStrings.errorEmptyPlan)
+        XCTAssertEqual(
+            WorkoutError.unsupportedMeasurement.message,
+            WorkoutStrings.errorUnsupportedMeasurement
+        )
+        let unsupported = NSError(
+            domain: WorkoutBridgeErrorDomain,
+            code: WPErrorCode.unsupportedMeasurement.rawValue
+        )
+        XCTAssertEqual(WorkoutError(error: unsupported), .unsupportedMeasurement)
 
         let missingProfile = NSError(
             domain: WorkoutBridgeErrorDomain,
@@ -524,6 +552,7 @@ final class LocalizationTests: XCTestCase {
             secondaryMuscles: [],
             structure: .compound,
             kind: .resistance,
+            measurement: .reps,
             purposeType: .main,
             movementPattern: .pushHorizontal,
             requiredEquipment: .barbell,

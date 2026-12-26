@@ -403,13 +403,23 @@ struct Prescription {
     result.reserve(selected.size());
     for (const Exercise* exercise : selected) {
         const Prescription prescription = prescriptionFor(goal, exercise->getStructure());
-        const auto maxIt = estimated1RM.find(exercise->getId());
-        std::optional<double> weightKg;
-        if (maxIt != estimated1RM.end()) {
-            weightKg = calculateWorkingWeightKg(maxIt->second, prescription.reps);
+        PlannedExercise planned;
+        planned.exerciseId = exercise->getId();
+        planned.sets = prescription.sets;
+        planned.restSec = prescription.restSec;
+        planned.measurement = exercise->getMeasurement();
+        if (exercise->isDurationBased()) {
+            planned.reps = 0;
+            planned.durationSec = exercise->getEstimatedSetDurationSec();
+        } else {
+            planned.reps = prescription.reps;
+            const auto maxIt = estimated1RM.find(exercise->getId());
+            if (maxIt != estimated1RM.end()) {
+                planned.weightKg =
+                    calculateWorkingWeightKg(maxIt->second, prescription.reps);
+            }
         }
-        result.push_back({exercise->getId(), prescription.sets,
-                          prescription.reps, prescription.restSec, weightKg});
+        result.push_back(std::move(planned));
     }
     return result;
 }

@@ -12,13 +12,14 @@ workout::core::WorkoutPlan plan =
 
 ## Inputs
 
-- **Goal** sets sets, reps and rest.
+- **Goal** sets sets, reps or duration, and rest.
 - **Frequency** sets the day count and the split.
 - **Constraints** filter exercises and may cap the session length.
 - **Catalog** supplies eligible exercises; the stored
   `selection_priority` is used for ranking.
 - **Estimated 1RM** values from the user profile provide approximate working
-  weights when available.
+  weights for reps-based exercises when available. Duration-based exercises
+  never receive weight or 1RM values.
 
 The current split is:
 
@@ -43,6 +44,38 @@ An exercise is eligible when:
 - it is compatible with the user constraints.
 
 If no exercise is eligible, `generate` returns an empty plan.
+
+## Exercise measurement and durations
+
+A catalog exercise is either reps-based (`ExerciseMeasurement::Reps`) or
+duration-based (`ExerciseMeasurement::Duration`):
+
+- **Reps** exercises prescribe 1–100 repetitions per set and accept an optional
+  finite non-negative working weight. Loadable bodyweight exercises such as
+  pull-ups, chin-ups, and dips remain reps-based with optional weight/1RM.
+- **Duration** exercises prescribe only `durationSec` in the range 1–3600 per
+  set; reps, weight, and 1RM are not allowed. Plank, treadmill run, rowing
+  machine, stationary bike, mobility drills, and similar timed movements use
+  duration.
+
+For duration-based exercises the generator writes
+`exercise.getEstimatedSetDurationSec()` as the per-set duration and sets reps
+to 0 and weight to unset. Kind filtering is unchanged: plan generation still
+considers only `Resistance` and `Olympic` exercises and excludes `Warmup`, so
+duration-based resistance exercises such as Plank and Side Plank participate,
+while cardio and mobility exercises are not selected by the generator.
+
+Plan JSON writes `Measurement` together with `Reps` or `DurationSec`.
+`Measurement` is optional when reading: a plan without `Measurement` is
+inferred as `Reps`, or as `Duration` when `DurationSec` is present. Conflicting
+or incomplete fields are rejected: `Reps` together with `DurationSec`, an
+explicit `Duration` exercise without `DurationSec`, or weight on a duration
+exercise all fail validation.
+
+`WorkoutService::updatePlanExercise` accepts nullable `reps` and `durationSec`
+and validates them against the catalog exercise's measurement. Attempting to
+set a 1RM on a duration exercise fails with `ServiceError` code
+`UNSUPPORTED_MEASUREMENT`.
 
 ## Exercise ranking
 
@@ -100,8 +133,8 @@ persists it in the existing `workout_plans.notes` column.
 ## Working weight from 1RM
 
 When the user profile contains a positive estimated 1RM for a selected
-exercise, the generator calculates an approximate working weight for the
-prescribed repetition count:
+reps-based exercise, the generator calculates an approximate working weight for
+the prescribed repetition count:
 
 ```text
 weightKg = round((1RM / (1 + reps / 30)) / 2.5) * 2.5
@@ -109,16 +142,16 @@ weightKg = round((1RM / (1 + reps / 30)) / 2.5) * 2.5
 
 - The result is rounded to the nearest 2.5 kg.
 - Exercises without a 1RM value leave `weightKg` unset.
+- Duration-based exercises never receive a weight and cannot have a 1RM.
 - If rounding produces 0, `weightKg` is left unset.
 - Calculated weights are approximate guidelines only. Adherence is optional
   and is not enforced by the generator or service.
 - Intensity/RPE fields are not part of this stage.
 
 `PlannedExercise::weightKg` is optional and is persisted through
-`PlanMapper` into the existing `plan_exercises.weight_kg` column. In plan JSON,
-`WeightKg` is written only when set; an absent field or `null` is read as
-unset, keeping older plan JSON compatible. No schema, seed, or repository
-changes are required.
+`PlanMapper` into `plan_exercises.weight_kg`. Duration-based plan entries use
+`plan_exercises.duration_sec` instead of `reps`; see [db.md](db.md) for the
+version 3 schema and migration.
 
 ## Warmup and cooldown presentation
 

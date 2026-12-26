@@ -6,9 +6,10 @@ This document describes the SQLite schema, how it maps to the domain model, and 
 
 | File | Purpose |
 |---|---|
-| `data/schema.sql` | DDL: tables, constraints, indexes, `PRAGMA user_version = 2` |
-| `data/seed.sql` | Base catalog of 36 exercises, their priorities and secondary muscle groups |
+| `data/schema.sql` | DDL: tables, constraints, indexes, `PRAGMA user_version = 3` |
+| `data/seed.sql` | Base catalog of 58 exercises, their measurement, priorities and secondary muscle groups |
 | `data/migrations/002_add_selection_priority.sql` | Migration from schema version 1 to 2 |
+| `data/migrations/003_add_exercise_measurement.sql` | Migration from schema version 2 to 3 |
 | `include/db/Database.h` | Connection, `Statement` (RAII), transactions |
 | `include/db/DatabaseInitializer.h` | Schema version check, migrations and seed |
 | `include/db/UserRepository.h` | User profiles and 1RM estimates |
@@ -44,6 +45,14 @@ For a version 1 database:
 
 ```bash
 sqlite3 workout.db < data/migrations/002_add_selection_priority.sql
+sqlite3 workout.db < data/migrations/003_add_exercise_measurement.sql
+sqlite3 workout.db < data/seed.sql
+```
+
+For a version 2 database:
+
+```bash
+sqlite3 workout.db < data/migrations/003_add_exercise_measurement.sql
 sqlite3 workout.db < data/seed.sql
 ```
 
@@ -78,6 +87,7 @@ Exercise catalog. Maps to `workout::core::Exercise` / `ExerciseData`.
 | `primary_muscle` | INTEGER | `MuscleGroup` |
 | `structure` | INTEGER | `ExerciseStructure` |
 | `kind` | INTEGER | `ExerciseKind` |
+| `measurement` | INTEGER | `ExerciseMeasurement`: 0 Reps, 1 Duration; default 0 |
 | `purpose_type` | INTEGER | `PurposeType` |
 | `movement_pattern` | INTEGER | `MovementPattern` |
 | `required_equipment` | INTEGER | `Equipment` bitmask |
@@ -96,6 +106,11 @@ Exercise catalog. Maps to `workout::core::Exercise` / `ExerciseData`.
 | `regression_id` | INTEGER FK | Easier variation |
 | `progression_id` | INTEGER FK | Harder variation |
 | `selection_priority` | INTEGER | Catalog preference, 0–100, default 50; higher is preferred |
+
+The seeded catalog contains 58 exercises: 8 duration-based exercises
+(`Plank`, `Treadmill Run`, `Rowing Machine`, `Side Plank`, `Stationary Bike`,
+`90/90 Hold`, `Cat-Cow`, `World's Greatest Stretch`) and 50 reps-based
+exercises that support optional weight and a one-rep maximum.
 
 ### Selection priority
 
@@ -151,6 +166,7 @@ is lost when the profile is saved again.
 ### `user_estimated_1rm`
 
 `(profile_id, exercise_id) → weight_kg`. 1RM estimates tied to a profile and an exercise.
+Only reps-based exercises support 1RM values; setting one for a duration exercise is rejected.
 Deleting a profile cascades; deleting an exercise that has a 1RM entry is blocked (`RESTRICT`).
 
 ### `workout_plans`
@@ -174,8 +190,11 @@ per user.
 
 ### `plan_exercises`
 
-`(plan_day_id, position)` is unique. `weight_kg` may be `NULL` (weight not set).
-`ON DELETE CASCADE` from `plan_days`; `ON DELETE RESTRICT` from `exercises`.
+`(plan_day_id, position)` is unique. Each row stores exactly one target:
+`reps` (1–100) for reps-based exercises, or `duration_sec` (1–3600) for
+duration-based exercises. `weight_kg` may be `NULL` and is allowed only on
+reps-based rows. `ON DELETE CASCADE` from `plan_days`; `ON DELETE RESTRICT`
+from `exercises`.
 
 ## Encoding of enums and bitmasks
 
@@ -211,6 +230,7 @@ An exercise is available when all `required_equipment` bits are present in `avai
   Pull_Horizontal 5, Pull_Vertical 6, Carry 7, Rotation 8, Other 9.
 - `ExerciseStructure`: Compound 0, Isolation 1.
 - `ExerciseKind`: Resistance 0, Olympic 1, Cardio 2, Mobility 3.
+- `ExerciseMeasurement`: Reps 0, Duration 1.
 - `PurposeType`: Main 0, Accessory 1, Corrective 2, Conditioning 3, Warmup 4.
 - `HealthConstraint`: None 0 … Custom 9. In `constraints_mask` a bit is `1 << value`;
   for `None` the mask is 0.
@@ -253,7 +273,8 @@ depend on `core::WorkoutPlan` before `feature/plan-generator` is merged.
 | `remove(planId)` | Deletes days and exercises via cascade |
 
 Ordering: `dayIndex < 0` → the position in the vector is used; `position < 0` → the position
-in the vector is used. `sets` and `reps` must be > 0, `exerciseId` > 0.
+in the vector is used. `sets` must be > 0, `exerciseId` > 0, and each exercise must provide
+exactly one positive target: `reps` or `durationSec`. Duration rows must not have a weight.
 
 ## Invariants
 
@@ -264,15 +285,23 @@ in the vector is used. `sets` and `reps` must be > 0, `exerciseId` > 0.
 5. An exercise cannot be deleted while it is used in a 1RM entry or a plan.
 6. `exercises.id` is assigned explicitly and must be positive when saved through the repository.
 7. `exercises.selection_priority` is between 0 and 100; the default is 50.
+8. `exercises.measurement` is `Reps` or `Duration`; duration-based exercises cannot have a 1RM.
+9. `plan_exercises` stores exactly one of `reps` or `duration_sec`, and weight only with reps.
 
 ## Schema versioning
 
-The current schema version is **2** (`PRAGMA user_version`). Migration history:
+The current schema version is **3** (`PRAGMA user_version`). Migration history:
 
 | Version | File | Change |
 |---|---|---|
 | 1 | `data/schema.sql` | Initial schema |
 | 2 | `data/migrations/002_add_selection_priority.sql` | Adds `exercises.selection_priority` and fills the base catalog priorities |
+| 3 | `data/migrations/003_add_exercise_measurement.sql` | Adds `exercises.measurement`, marks timed/cardio/mobility exercises as duration-based, removes their 1RMs, and rebuilds `plan_exercises` to store either `reps` or `duration_sec` |
+
+During the version 2 → 3 migration, existing timed plan rows are converted to
+`duration_sec = exercises.estimated_set_duration_sec`; their `reps` and
+`weight_kg` are cleared. The migration also removes 1RM entries for duration
+exercises and adds the new catalog exercises through `seed.sql`.
 
 `DatabaseInitializer` chooses the path by version:
 
@@ -293,8 +322,11 @@ After the run the initializer verifies that `user_version` equals the current ve
 - plan save/update, switching the active plan, cascade delete;
 - the foreign key constraint for 1RM;
 - exercise selection priority round-trip;
-- fresh database initialization with all 36 exercises at schema version 2;
-- migration from the frozen v1 schema: existing rows are preserved, priorities are applied;
+- duration-based plan rows and measurement round-trip;
+- rejection of invalid plan targets (both reps and duration, duration with weight);
+- fresh database initialization with all 58 exercises at schema version 3;
+- migration from the frozen v1 schema through v2 and v3: existing rows are preserved, priorities are applied, and duration 1RMs/plan rows are converted;
+- migration from a v2 database with duration and 1RM data;
 - repeated initialization and rejection of a newer schema version.
 
 The data path is passed through `WORKOUT_DATA_DIR`; the v1 schema fixture is passed through

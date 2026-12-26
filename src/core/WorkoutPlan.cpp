@@ -16,6 +16,8 @@ constexpr int kMinSets = 1;
 constexpr int kMaxSets = 20;
 constexpr int kMinReps = 1;
 constexpr int kMaxReps = 100;
+constexpr int kMinDurationSec = 1;
+constexpr int kMaxDurationSec = 3600;
 constexpr int kMinRestSec = 0;
 constexpr int kMaxRestSec = 3600;
 
@@ -69,19 +71,47 @@ ValidationResult WorkoutPlan::validate() const {
                 result.addError("INVALID_SETS",
                                 exerciseLabel + ": Sets must be between 1 and 20");
             }
-            if (exercise.reps < kMinReps || exercise.reps > kMaxReps) {
-                result.addError("INVALID_REPS",
-                                exerciseLabel + ": Reps must be between 1 and 100");
+            if (static_cast<uint8_t>(exercise.measurement) >
+                static_cast<uint8_t>(ExerciseMeasurement::Duration)) {
+                result.addError("INVALID_MEASUREMENT",
+                                exerciseLabel + ": Measurement is invalid");
+            } else if (exercise.measurement == ExerciseMeasurement::Duration) {
+                if (exercise.durationSec < kMinDurationSec ||
+                    exercise.durationSec > kMaxDurationSec) {
+                    result.addError("INVALID_DURATION_SEC",
+                                    exerciseLabel +
+                                        ": DurationSec must be between 1 and 3600");
+                }
+                if (exercise.reps != 0) {
+                    result.addError("INVALID_REPS",
+                                    exerciseLabel +
+                                        ": Reps must be unset for duration exercises");
+                }
+                if (exercise.weightKg) {
+                    result.addError("INVALID_WEIGHT_KG",
+                                    exerciseLabel +
+                                        ": WeightKg is not allowed for duration exercises");
+                }
+            } else {
+                if (exercise.reps < kMinReps || exercise.reps > kMaxReps) {
+                    result.addError("INVALID_REPS",
+                                    exerciseLabel + ": Reps must be between 1 and 100");
+                }
+                if (exercise.durationSec != 0) {
+                    result.addError("INVALID_DURATION_SEC",
+                                    exerciseLabel +
+                                        ": DurationSec must be unset for reps exercises");
+                }
+                if (exercise.weightKg &&
+                    (!std::isfinite(*exercise.weightKg) || *exercise.weightKg < 0.0)) {
+                    result.addError("INVALID_WEIGHT_KG",
+                                    exerciseLabel +
+                                        ": WeightKg must be finite and non-negative");
+                }
             }
             if (exercise.restSec < kMinRestSec || exercise.restSec > kMaxRestSec) {
                 result.addError("INVALID_REST_SEC",
                                 exerciseLabel + ": RestSec must be between 0 and 3600");
-            }
-            if (exercise.weightKg &&
-                (!std::isfinite(*exercise.weightKg) || *exercise.weightKg < 0.0)) {
-                result.addError("INVALID_WEIGHT_KG",
-                                exerciseLabel +
-                                    ": WeightKg must be finite and non-negative");
             }
         }
     }

@@ -7,8 +7,14 @@ struct GeneratedExercise: Identifiable, Hashable {
     let reps: Int
     let restSec: Int
     let weightKg: Double?
+    var measurement: ExerciseMeasurement = .reps
+    var durationSec: Int?
 
     var id: Int64 { exerciseId }
+
+    var isDurationBased: Bool {
+        measurement == .duration
+    }
 }
 
 struct GeneratedDay: Identifiable, Hashable {

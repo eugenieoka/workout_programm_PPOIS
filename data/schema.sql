@@ -1,7 +1,7 @@
 PRAGMA foreign_keys = ON;
 
 -- Schema version for future migrations.
-PRAGMA user_version = 2;
+PRAGMA user_version = 3;
 
 -- 1. Exercise catalog (for ExerciseRepository)
 CREATE TABLE IF NOT EXISTS exercises (
@@ -21,6 +21,9 @@ CREATE TABLE IF NOT EXISTS exercises (
     -- Equipment bitmask (see include/core/Types.h)
     required_equipment INTEGER NOT NULL DEFAULT 0,
     optional_equipment INTEGER NOT NULL DEFAULT 0,
+
+    -- ExerciseMeasurement (see include/core/Exercise.h)
+    measurement INTEGER NOT NULL DEFAULT 0 CHECK (measurement IN (0, 1)),
 
     difficulty INTEGER NOT NULL DEFAULT 3 CHECK (difficulty BETWEEN 1 AND 5),
     met REAL NOT NULL DEFAULT 0.0 CHECK (met >= 0.0),
@@ -145,10 +148,14 @@ CREATE TABLE IF NOT EXISTS plan_exercises (
     exercise_id INTEGER NOT NULL,
     position INTEGER NOT NULL CHECK (position >= 0),
     sets INTEGER NOT NULL CHECK (sets > 0),
-    reps INTEGER NOT NULL CHECK (reps > 0),
+    reps INTEGER CHECK (reps IS NULL OR reps > 0),
+    duration_sec INTEGER CHECK (duration_sec IS NULL OR duration_sec > 0),
     rest_sec INTEGER NOT NULL DEFAULT 60 CHECK (rest_sec >= 0),
     weight_kg REAL CHECK (weight_kg IS NULL OR weight_kg >= 0.0),
     notes TEXT NOT NULL DEFAULT '',
+    CHECK ((reps IS NOT NULL AND duration_sec IS NULL) OR
+           (reps IS NULL AND duration_sec IS NOT NULL)),
+    CHECK (weight_kg IS NULL OR reps IS NOT NULL),
     UNIQUE (plan_day_id, position),
     FOREIGN KEY (plan_day_id) REFERENCES plan_days(id) ON DELETE CASCADE,
     FOREIGN KEY (exercise_id) REFERENCES exercises(id) ON DELETE RESTRICT

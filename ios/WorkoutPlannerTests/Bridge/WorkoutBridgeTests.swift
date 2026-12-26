@@ -261,6 +261,14 @@ final class WorkoutBridgeTests: XCTestCase {
         await assertBridgeError(.exerciseNotFound) {
             try await self.bridge.removeOneRepMaxAsync(profileId: profileId, exerciseId: 999_999)
         }
+        let plank = try await exercise(named: "Plank")
+        await assertBridgeError(.unsupportedMeasurement) {
+            try await self.bridge.setOneRepMaxAsync(
+                profileId: profileId,
+                exerciseId: plank.exerciseId,
+                weightKg: 50
+            )
+        }
         for (exerciseId, weight) in [(0, 50.0), (bench.exerciseId, 0.0), (bench.exerciseId, -5.0), (bench.exerciseId, Double.nan), (bench.exerciseId, Double.infinity)] {
             await assertBridgeError(.validationFailed) {
                 try await self.bridge.setOneRepMaxAsync(profileId: profileId, exerciseId: Int64(exerciseId), weightKg: weight)
@@ -274,8 +282,10 @@ final class WorkoutBridgeTests: XCTestCase {
 
     func testCatalogMapping() async throws {
         let exercises = try await bridge.listExercisesAsync(filter: nil)
-        XCTAssertEqual(exercises.count, 36)
-        XCTAssertEqual(Set(exercises.map(\.exerciseId)).count, 36)
+        XCTAssertEqual(exercises.count, 58)
+        XCTAssertEqual(Set(exercises.map(\.exerciseId)).count, 58)
+        XCTAssertEqual(exercises.filter { $0.measurement == .duration }.count, 8)
+        XCTAssertEqual(exercises.filter { $0.measurement == .reps }.count, 50)
 
         let bench = try await exercise(named: "Bench Press")
         XCTAssertEqual(bench.exerciseId, 3)
@@ -284,6 +294,7 @@ final class WorkoutBridgeTests: XCTestCase {
         XCTAssertEqual(Set(bench.secondaryMuscles.map(\.intValue)), [9, 13])
         XCTAssertEqual(bench.structure, .compound)
         XCTAssertEqual(bench.kind, .resistance)
+        XCTAssertEqual(bench.measurement, .reps)
         XCTAssertEqual(bench.purposeType, .main)
         XCTAssertEqual(bench.movementPattern, .pushHorizontal)
         XCTAssertEqual(bench.requiredEquipment.rawValue, 1025)
@@ -320,8 +331,17 @@ final class WorkoutBridgeTests: XCTestCase {
 
         let treadmill = try await exercise(named: "Treadmill Run")
         XCTAssertEqual(treadmill.kind, .cardio)
+        XCTAssertEqual(treadmill.measurement, .duration)
         XCTAssertEqual(treadmill.purposeType, .conditioning)
         XCTAssertEqual(treadmill.movementPattern, .other)
+
+        let pullUp = try await exercise(named: "Pull-up")
+        XCTAssertEqual(pullUp.measurement, .reps)
+        let plank = try await exercise(named: "Plank")
+        XCTAssertEqual(plank.measurement, .duration)
+        let sidePlank = try await exercise(named: "Side Plank")
+        XCTAssertEqual(sidePlank.exerciseId, 53)
+        XCTAssertEqual(sidePlank.measurement, .duration)
 
         let fetchedExercise = try await bridge.getExerciseAsync(id: 3)
         let fetched = try XCTUnwrap(fetchedExercise)
@@ -332,12 +352,12 @@ final class WorkoutBridgeTests: XCTestCase {
 
     func testCatalogFilters() async throws {
         let byName = try await bridge.listExercisesAsync(filter: filter(nameContains: "bench"))
-        XCTAssertEqual(byName.count, 3)
+        XCTAssertEqual(byName.count, 5)
         XCTAssertTrue(byName.allSatisfy { $0.name.lowercased().contains("bench") })
-        XCTAssertEqual(Set(byName.map(\.exerciseId)), [3, 28, 36])
+        XCTAssertEqual(Set(byName.map(\.exerciseId)), [3, 28, 36, 37, 45])
 
         let byUpperName = try await bridge.listExercisesAsync(filter: filter(nameContains: "BENCH"))
-        XCTAssertEqual(Set(byUpperName.map(\.exerciseId)), [3, 28, 36])
+        XCTAssertEqual(Set(byUpperName.map(\.exerciseId)), [3, 28, 36, 37, 45])
 
         let chest = try await bridge.listExercisesAsync(filter: filter(primaryMuscle: .chestUpper))
         XCTAssertEqual(Set(chest.map(\.exerciseId)), [3, 28, 29, 31, 32, 36])
@@ -346,16 +366,19 @@ final class WorkoutBridgeTests: XCTestCase {
         let barbell = try await bridge.listExercisesAsync(
             filter: filter(equipment: WPEquipmentMask(rawValue: 1 << 0))
         )
-        XCTAssertEqual(Set(barbell.map(\.exerciseId)), [1, 2, 3, 5, 6, 7, 14, 35, 36])
+        XCTAssertEqual(
+            Set(barbell.map(\.exerciseId)),
+            [1, 2, 3, 5, 6, 7, 14, 35, 36, 40, 44, 45, 46, 49]
+        )
         XCTAssertTrue(barbell.allSatisfy {
             $0.requiredEquipment.contains(WPEquipmentMask(rawValue: 1 << 0))
         })
 
         let noEquipment = try await bridge.listExercisesAsync(filter: filter(equipment: WPEquipmentMask(rawValue: 0)))
-        XCTAssertEqual(Set(noEquipment.map(\.exerciseId)), [19, 20])
+        XCTAssertEqual(Set(noEquipment.map(\.exerciseId)), [19, 20, 52, 53, 56, 57, 58])
 
         let cardio = try await bridge.listExercisesAsync(filter: filter(kind: .cardio))
-        XCTAssertEqual(Set(cardio.map(\.exerciseId)), [26, 27])
+        XCTAssertEqual(Set(cardio.map(\.exerciseId)), [26, 27, 55])
 
         let isolation = try await bridge.listExercisesAsync(filter: filter(structure: .isolation))
         XCTAssertFalse(isolation.isEmpty)
@@ -392,11 +415,21 @@ final class WorkoutBridgeTests: XCTestCase {
                 XCTAssertGreaterThan(planned.exerciseId, 0)
                 XCTAssertFalse(planned.exerciseName.isEmpty)
                 XCTAssertFalse(planned.exerciseName.hasPrefix("#"))
-                XCTAssertEqual(planned.reps, 10)
                 XCTAssertEqual(planned.restSec, 135)
-                XCTAssertNil(planned.weightKg)
+                if planned.measurement == .duration {
+                    XCTAssertEqual(planned.reps, 0)
+                    XCTAssertNotNil(planned.durationSec)
+                    XCTAssertGreaterThan(planned.durationSec?.intValue ?? 0, 0)
+                    XCTAssertNil(planned.weightKg)
+                } else {
+                    XCTAssertEqual(planned.measurement, .reps)
+                    XCTAssertEqual(planned.reps, 10)
+                    XCTAssertNil(planned.durationSec)
+                    XCTAssertNil(planned.weightKg)
+                }
             }
         }
+        XCTAssertTrue(hypertrophy.days.flatMap(\.exercises).contains { $0.measurement == .duration })
 
         let strengthForm = makeForm(name: "Strength")
         strengthForm.goal = .strength
@@ -408,8 +441,14 @@ final class WorkoutBridgeTests: XCTestCase {
         XCTAssertTrue(strength.days.allSatisfy { !$0.exercises.isEmpty })
         for planned in strength.days.flatMap(\.exercises) {
             XCTAssertEqual(planned.sets, 4)
-            XCTAssertEqual(planned.reps, 5)
             XCTAssertEqual(planned.restSec, 270)
+            if planned.measurement == .duration {
+                XCTAssertEqual(planned.reps, 0)
+                XCTAssertGreaterThan(planned.durationSec?.intValue ?? 0, 0)
+            } else {
+                XCTAssertEqual(planned.reps, 5)
+                XCTAssertNil(planned.durationSec)
+            }
         }
     }
 
@@ -521,6 +560,11 @@ final class WorkoutBridgeTests: XCTestCase {
             XCTAssertEqual(day.exercises.map(\.exerciseName), sourceDay.exercises.map(\.exerciseName))
             XCTAssertEqual(day.exercises.map(\.sets), sourceDay.exercises.map(\.sets))
             XCTAssertEqual(day.exercises.map(\.reps), sourceDay.exercises.map(\.reps))
+            XCTAssertEqual(day.exercises.map(\.measurement), sourceDay.exercises.map(\.measurement))
+            XCTAssertEqual(
+                day.exercises.map(\.durationSec?.intValue),
+                sourceDay.exercises.map(\.durationSec?.intValue)
+            )
             XCTAssertEqual(day.exercises.map(\.restSec), sourceDay.exercises.map(\.restSec))
             XCTAssertTrue(day.exercises.allSatisfy { $0.weightKg == nil })
         }
@@ -672,6 +716,99 @@ final class WorkoutBridgeTests: XCTestCase {
         let unchanged = try XCTUnwrap(unchangedPlan)
         XCTAssertEqual(unchanged.days[0].exercises[0].sets, 4)
         XCTAssertEqual(unchanged.days[0].exercises[0].reps, 10)
+    }
+
+    func testUpdateDurationPlanExercise() async throws {
+        let profileId = try await bridge.saveProfileAsync(makeForm())
+        let generated = try await bridge.generatePlanAsync(profileId: profileId, focus: .none)
+        let planId = try await bridge.saveGeneratedPlanAsync(
+            generated, profileId: profileId, name: "Duration", isActive: false, notes: ""
+        )
+        let beforePlan = try await bridge.getPlanAsync(id: planId)
+        let before = try XCTUnwrap(beforePlan)
+        var targetDay: Int?
+        var targetPosition: Int?
+        for day in before.days {
+            if let entry = day.exercises.first(where: { $0.measurement == .duration }) {
+                targetDay = day.dayIndex
+                targetPosition = Int(entry.position)
+                break
+            }
+        }
+        let dayIndex = try XCTUnwrap(targetDay)
+        let position = try XCTUnwrap(targetPosition)
+
+        let updated = try await bridge.updatePlanExerciseAsync(
+            planId: planId,
+            dayIndex: dayIndex,
+            position: position,
+            sets: 3,
+            reps: nil,
+            durationSec: NSNumber(value: 50),
+            restSec: 45,
+            weightKg: nil
+        )
+        XCTAssertTrue(updated)
+        let afterPlan = try await bridge.getPlanAsync(id: planId)
+        let after = try XCTUnwrap(afterPlan)
+        let edited = try XCTUnwrap(after.days.first { $0.dayIndex == dayIndex }?.exercises.first { $0.position == position })
+        XCTAssertEqual(edited.measurement, .duration)
+        XCTAssertEqual(edited.sets, 3)
+        XCTAssertEqual(edited.reps, 0)
+        XCTAssertEqual(edited.durationSec?.intValue, 50)
+        XCTAssertEqual(edited.restSec, 45)
+        XCTAssertNil(edited.weightKg)
+
+        for duration in [0, 3601] {
+            await assertBridgeError(.validationFailed) {
+                _ = try await self.bridge.updatePlanExerciseAsync(
+                    planId: planId,
+                    dayIndex: dayIndex,
+                    position: position,
+                    sets: 3,
+                    reps: nil,
+                    durationSec: NSNumber(value: duration),
+                    restSec: 45,
+                    weightKg: nil
+                )
+            }
+        }
+        await assertBridgeError(.validationFailed) {
+            _ = try await self.bridge.updatePlanExerciseAsync(
+                planId: planId,
+                dayIndex: dayIndex,
+                position: position,
+                sets: 3,
+                reps: 10,
+                durationSec: NSNumber(value: 45),
+                restSec: 45,
+                weightKg: nil
+            )
+        }
+        await assertBridgeError(.validationFailed) {
+            _ = try await self.bridge.updatePlanExerciseAsync(
+                planId: planId,
+                dayIndex: dayIndex,
+                position: position,
+                sets: 3,
+                reps: nil,
+                durationSec: NSNumber(value: 45),
+                restSec: 45,
+                weightKg: NSNumber(value: 10)
+            )
+        }
+        await assertBridgeError(.validationFailed) {
+            _ = try await self.bridge.updatePlanExerciseAsync(
+                planId: planId,
+                dayIndex: 0,
+                position: 0,
+                sets: 3,
+                reps: 10,
+                durationSec: NSNumber(value: 45),
+                restSec: 45,
+                weightKg: nil
+            )
+        }
     }
 
     func testConcurrentCallsAreSerialized() async throws {
@@ -971,7 +1108,8 @@ private extension WorkoutBridge {
         dayIndex: Int,
         position: Int,
         sets: Int,
-        reps: Int,
+        reps: Int?,
+        durationSec: NSNumber? = nil,
         restSec: Int,
         weightKg: NSNumber?
     ) async throws -> Bool {
@@ -981,7 +1119,8 @@ private extension WorkoutBridge {
                 dayIndex: dayIndex,
                 position: position,
                 sets: sets,
-                reps: reps,
+                reps: reps.map { NSNumber(value: $0) },
+                durationSec: durationSec,
                 restSec: restSec,
                 weightKg: weightKg
             ) { updated, error in

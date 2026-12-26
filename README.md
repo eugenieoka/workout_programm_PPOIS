@@ -20,8 +20,9 @@ core is exposed through a Russian-language console UI and an iOS SwiftUI app.
 - User profiles with training experience, goals, schedule limits, health
   constraints, and available equipment.
 - One-rep maximum tracking and approximate working-weight calculation.
-- Catalog of 36 exercises with search, filters, Russian localization, and
-  illustrations in the iOS app.
+- Catalog of 58 exercises with search, filters, Russian localization, and
+  illustrations in the iOS app. Loadable exercises support reps with optional
+  weight/1RM, while timed, cardio, and mobility exercises use duration only.
 - Weekly plan generation with specialization focus, warmup and cooldown
   recommendations, and day composition.
 - Saved plans with review, editing, activation, and deletion.
@@ -102,11 +103,12 @@ priority and specialization behavior.
 
 ## Exercise media
 
-Exercise illustrations in the iOS app are static 512×512 WebP images from the
-free tier of the [RepDB exercise dataset](https://github.com/RepDB/exercise-dataset).
-Most exercises show start and peak positions side by side; `Plank` and
-`Treadmill Run` use a single main frame. Images are mapped by canonical
-exercise name in `ios/WorkoutPlanner/Resources/ExerciseMedia/manifest.json`.
+Exercise illustrations in the iOS app are 110 static 512×512 WebP images from
+the free tier of the [RepDB exercise dataset](https://github.com/RepDB/exercise-dataset).
+Most exercises show start and peak positions side by side; six use a single
+main frame: `Plank`, `Treadmill Run`, `Side Plank`, `Stationary Bike`,
+`90/90 Hold`, and `Cat-Cow`. Images are mapped by canonical exercise name in
+`ios/WorkoutPlanner/Resources/ExerciseMedia/manifest.json`.
 
 [Exercise data by RepDB (repdb.co)](https://repdb.co)
 

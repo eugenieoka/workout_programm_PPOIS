@@ -9,8 +9,14 @@ struct PlanExerciseInfo: Identifiable, Hashable {
     var restSec: Int
     var weightKg: Double?
     var notes: String
+    var measurement: ExerciseMeasurement = .reps
+    var durationSec: Int?
 
     var id: Int { position }
+
+    var isDurationBased: Bool {
+        measurement == .duration
+    }
 }
 
 struct PlanDayInfo: Identifiable, Hashable {

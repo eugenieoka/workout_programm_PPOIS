@@ -10,14 +10,20 @@ final class PlanExerciseEditorViewModel {
     let dayIndex: Int
     let position: Int
     let exerciseName: String
+    let measurement: ExerciseMeasurement
 
     var sets: Int
     var reps: Int
+    var durationSec: Int
     var restSec: Int
     var usesWeight: Bool
     var weightKg: Double
     private(set) var isSaving = false
     var errorMessage: String?
+
+    var isDurationBased: Bool {
+        measurement == .duration
+    }
 
     init(
         planId: Int64,
@@ -30,10 +36,12 @@ final class PlanExerciseEditorViewModel {
         self.client = client
         position = exercise.position
         exerciseName = ExerciseCatalog.localizedName(for: exercise.exerciseName)
+        measurement = exercise.measurement
         sets = exercise.sets
         reps = exercise.reps
+        durationSec = exercise.durationSec ?? 30
         restSec = exercise.restSec
-        if let existingWeight = exercise.weightKg {
+        if measurement == .reps, let existingWeight = exercise.weightKg {
             usesWeight = true
             weightKg = existingWeight
         } else {
@@ -50,23 +58,38 @@ final class PlanExerciseEditorViewModel {
             errorMessage = WorkoutStrings.validationPlanSets
             return false
         }
-        guard (1...100).contains(reps) else {
-            errorMessage = WorkoutStrings.validationPlanReps
-            return false
-        }
         guard (0...3600).contains(restSec) else {
             errorMessage = WorkoutStrings.validationPlanRest
             return false
         }
+
+        let repsValue: Int?
+        let durationValue: Int?
         let weight: Double?
-        if usesWeight {
-            guard weightKg.isFinite, (0...1000).contains(weightKg) else {
-                errorMessage = WorkoutStrings.validationPlanWeight
+        if isDurationBased {
+            guard (1...3600).contains(durationSec) else {
+                errorMessage = WorkoutStrings.validationPlanDuration
                 return false
             }
-            weight = weightKg
-        } else {
+            repsValue = nil
+            durationValue = durationSec
             weight = nil
+        } else {
+            guard (1...100).contains(reps) else {
+                errorMessage = WorkoutStrings.validationPlanReps
+                return false
+            }
+            if usesWeight {
+                guard weightKg.isFinite, (0...1000).contains(weightKg) else {
+                    errorMessage = WorkoutStrings.validationPlanWeight
+                    return false
+                }
+                weight = weightKg
+            } else {
+                weight = nil
+            }
+            repsValue = reps
+            durationValue = nil
         }
 
         isSaving = true
@@ -77,7 +100,8 @@ final class PlanExerciseEditorViewModel {
                 dayIndex: dayIndex,
                 position: position,
                 sets: sets,
-                reps: reps,
+                reps: repsValue,
+                durationSec: durationValue,
                 restSec: restSec,
                 weightKg: weight
             )

@@ -6,6 +6,7 @@ enum WorkoutStrings {
     static let errorEmptyPlan = "Не удалось подобрать упражнения для плана."
     static let errorPlanNotFound = "План не найден."
     static let errorInvalidArgument = "Некорректные данные."
+    static let errorUnsupportedMeasurement = "Для упражнений по длительности 1ПМ не используется."
     static let errorDatabase = "Ошибка базы данных."
     static let errorUnknown = "Ошибка приложения."
 
@@ -57,6 +58,7 @@ enum WorkoutStrings {
     static let secondaryMusclesField = "Дополнительные мышцы"
     static let structureField = "Структура"
     static let kindField = "Тип"
+    static let measurementField = "Измерение"
     static let purposeField = "Назначение"
     static let movementPatternField = "Паттерн движения"
     static let difficultyField = "Сложность"
@@ -177,10 +179,12 @@ enum WorkoutStrings {
     static let planExerciseParametersSectionTitle = "Параметры упражнения"
     static let setsField = "Подходы"
     static let repsField = "Повторения"
+    static let durationField = "Длительность подхода, с"
     static let restField = "Отдых"
     static let specifyWeight = "Указать вес"
     static let validationPlanSets = "Количество подходов — от 1 до 20."
     static let validationPlanReps = "Количество повторений — от 1 до 100."
+    static let validationPlanDuration = "Длительность подхода — от 1 до 3600 секунд."
     static let validationPlanRest = "Отдых должен быть от 0 до 3600 секунд."
     static let validationPlanWeight = "Вес должен быть от 0 до 1000 кг."
     static let planExerciseUpdateFailed =
@@ -342,6 +346,13 @@ enum WorkoutStrings {
         case .olympic: return "олимпийское"
         case .cardio: return "кардио"
         case .mobility: return "мобильность"
+        }
+    }
+
+    static func measurementLabel(_ measurement: ExerciseMeasurement) -> String {
+        switch measurement {
+        case .reps: return "повторения"
+        case .duration: return "длительность"
         }
     }
 

@@ -90,6 +90,9 @@ final class MockWorkoutClient: WorkoutClientProtocol {
         guard let exercise = exercises.first(where: { $0.id == exerciseId }) else {
             throw WorkoutError.exerciseNotFound
         }
+        guard exercise.supportsOneRepMax else {
+            throw WorkoutError.unsupportedMeasurement
+        }
         guard weightKg.isFinite, weightKg > 0 else {
             throw WorkoutError.validation(code: nil)
         }
@@ -150,13 +153,27 @@ final class MockWorkoutClient: WorkoutClientProtocol {
         let weightFactor = profile.goal == .strength ? 0.85 : 0.75
         let days = (0..<profile.frequency.days).map { dayIndex in
             let dayExercises = available.prefix(4).map { exercise in
-                GeneratedExercise(
+                if exercise.isDurationBased {
+                    return GeneratedExercise(
+                        exerciseId: exercise.id,
+                        exerciseName: exercise.name,
+                        sets: prescriptions.sets,
+                        reps: 0,
+                        restSec: prescriptions.restSec,
+                        weightKg: nil,
+                        measurement: .duration,
+                        durationSec: exercise.estimatedSetDurationSec
+                    )
+                }
+                return GeneratedExercise(
                     exerciseId: exercise.id,
                     exerciseName: exercise.name,
                     sets: prescriptions.sets,
                     reps: prescriptions.reps,
                     restSec: prescriptions.restSec,
-                    weightKg: maxes[exercise.id].map { roundToPlate($0 * weightFactor) }
+                    weightKg: maxes[exercise.id].map { roundToPlate($0 * weightFactor) },
+                    measurement: .reps,
+                    durationSec: nil
                 )
             }
             return GeneratedDay(
@@ -207,7 +224,9 @@ final class MockWorkoutClient: WorkoutClientProtocol {
                         reps: exercise.reps,
                         restSec: exercise.restSec,
                         weightKg: exercise.weightKg,
-                        notes: ""
+                        notes: "",
+                        measurement: exercise.measurement,
+                        durationSec: exercise.durationSec
                     )
                 }
             )
@@ -244,18 +263,14 @@ final class MockWorkoutClient: WorkoutClientProtocol {
         dayIndex: Int,
         position: Int,
         sets: Int,
-        reps: Int,
+        reps: Int?,
+        durationSec: Int?,
         restSec: Int,
         weightKg: Double?
     ) async throws -> Bool {
         try checkError()
-        guard (1...20).contains(sets), (1...100).contains(reps), (0...3600).contains(restSec) else {
+        guard (1...20).contains(sets), (0...3600).contains(restSec) else {
             throw WorkoutError.validation(code: nil)
-        }
-        if let weightKg {
-            guard weightKg.isFinite, weightKg >= 0 else {
-                throw WorkoutError.validation(code: nil)
-            }
         }
         guard let plan = plansByID[planId],
               let daySlot = plan.days.firstIndex(where: { $0.dayIndex == dayIndex }) else {
@@ -268,16 +283,52 @@ final class MockWorkoutClient: WorkoutClientProtocol {
 
         var exercises = day.exercises
         let target = exercises[exerciseSlot]
-        exercises[exerciseSlot] = PlanExerciseInfo(
-            position: target.position,
-            exerciseId: target.exerciseId,
-            exerciseName: target.exerciseName,
-            sets: sets,
-            reps: reps,
-            restSec: restSec,
-            weightKg: weightKg,
-            notes: target.notes
-        )
+        let catalogExercise = self.exercises.first(where: { $0.id == target.exerciseId })
+        let measurement = catalogExercise?.measurement ?? target.measurement
+
+        let updatedExercise: PlanExerciseInfo
+        if measurement == .duration {
+            guard let durationSec, (1...3600).contains(durationSec) else {
+                throw WorkoutError.validation(code: nil)
+            }
+            guard reps == nil, weightKg == nil else {
+                throw WorkoutError.validation(code: nil)
+            }
+            updatedExercise = PlanExerciseInfo(
+                position: target.position,
+                exerciseId: target.exerciseId,
+                exerciseName: target.exerciseName,
+                sets: sets,
+                reps: 0,
+                restSec: restSec,
+                weightKg: nil,
+                notes: target.notes,
+                measurement: .duration,
+                durationSec: durationSec
+            )
+        } else {
+            guard let reps, (1...100).contains(reps), durationSec == nil else {
+                throw WorkoutError.validation(code: nil)
+            }
+            if let weightKg {
+                guard weightKg.isFinite, weightKg >= 0 else {
+                    throw WorkoutError.validation(code: nil)
+                }
+            }
+            updatedExercise = PlanExerciseInfo(
+                position: target.position,
+                exerciseId: target.exerciseId,
+                exerciseName: target.exerciseName,
+                sets: sets,
+                reps: reps,
+                restSec: restSec,
+                weightKg: weightKg,
+                notes: target.notes,
+                measurement: .reps,
+                durationSec: nil
+            )
+        }
+        exercises[exerciseSlot] = updatedExercise
         var days = plan.days
         days[daySlot] = PlanDayInfo(dayIndex: day.dayIndex, name: day.name, exercises: exercises)
         plansByID[planId] = PlanInfo(

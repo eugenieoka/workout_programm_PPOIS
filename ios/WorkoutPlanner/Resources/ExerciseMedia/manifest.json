@@ -147,6 +147,90 @@
     "Incline Barbell Bench Press": {
       "start": "incline-bench-press-start.webp",
       "peak": "incline-bench-press-peak.webp"
+    },
+    "Decline Bench Press": {
+      "start": "decline-bench-press-start.webp",
+      "peak": "decline-bench-press-peak.webp"
+    },
+    "Chest-Supported Dumbbell Row": {
+      "start": "chest-supported-db-row-start.webp",
+      "peak": "chest-supported-db-row-peak.webp"
+    },
+    "Straight-Arm Pulldown": {
+      "start": "straight-arm-pulldown-start.webp",
+      "peak": "straight-arm-pulldown-peak.webp"
+    },
+    "Inverted Row": {
+      "start": "inverted-row-start.webp",
+      "peak": "inverted-row-peak.webp"
+    },
+    "Arnold Press": {
+      "start": "arnold-press-start.webp",
+      "peak": "arnold-press-peak.webp"
+    },
+    "Rear Delt Fly": {
+      "start": "rear-delt-fly-start.webp",
+      "peak": "rear-delt-fly-peak.webp"
+    },
+    "Dumbbell Hammer Curl": {
+      "start": "hammer-curl-start.webp",
+      "peak": "hammer-curl-peak.webp"
+    },
+    "Barbell Preacher Curl": {
+      "start": "barbell-preacher-curl-start.webp",
+      "peak": "barbell-preacher-curl-peak.webp"
+    },
+    "Close-Grip Bench Press": {
+      "start": "close-grip-bench-press-start.webp",
+      "peak": "close-grip-bench-press-peak.webp"
+    },
+    "Skull Crusher": {
+      "start": "skull-crusher-start.webp",
+      "peak": "skull-crusher-peak.webp"
+    },
+    "Bilateral Dumbbell Wrist Curl": {
+      "start": "wrist-curl-start.webp",
+      "peak": "wrist-curl-peak.webp"
+    },
+    "Hack Squat": {
+      "start": "hack-squat-start.webp",
+      "peak": "hack-squat-peak.webp"
+    },
+    "Sumo Deadlift": {
+      "start": "sumo-deadlift-start.webp",
+      "peak": "sumo-deadlift-peak.webp"
+    },
+    "Seated Leg Curl": {
+      "start": "seated-leg-curl-start.webp",
+      "peak": "seated-leg-curl-peak.webp"
+    },
+    "Seated Calf Raise": {
+      "start": "seated-calf-raise-start.webp",
+      "peak": "seated-calf-raise-peak.webp"
+    },
+    "Step Ups": {
+      "start": "step-ups-start.webp",
+      "peak": "step-ups-peak.webp"
+    },
+    "Side Plank": {
+      "main": "side-plank-main.webp"
+    },
+    "Machine Back Extension": {
+      "start": "machine-back-extension-start.webp",
+      "peak": "machine-back-extension-peak.webp"
+    },
+    "Stationary Bike": {
+      "main": "stationary-bike-main.webp"
+    },
+    "90/90 Hold": {
+      "main": "90-90-hold-main.webp"
+    },
+    "Cat-Cow": {
+      "main": "cat-cow-main.webp"
+    },
+    "World's Greatest Stretch": {
+      "start": "worlds-greatest-stretch-start.webp",
+      "peak": "worlds-greatest-stretch-peak.webp"
     }
   }
 }

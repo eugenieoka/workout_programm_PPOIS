@@ -188,6 +188,10 @@ constexpr std::string_view serviceProfileNotFound = "Профиль не най�
 constexpr std::string_view serviceExerciseNotFound = "Упражнение не найдено.";
 constexpr std::string_view serviceEmptyPlan = "План пуст.";
 constexpr std::string_view serviceInvalidArgument = "Некорректные данные.";
+constexpr std::string_view serviceUnsupportedMeasurement =
+    "Для упражнений по длительности 1ПМ не используется.";
+constexpr std::string_view durationNoOneRepMax =
+    "Для упражнений по длительности 1ПМ не задаётся.";
 constexpr std::string_view serviceUnknown = "Ошибка приложения.";
 
 constexpr std::uint16_t kAllEquipmentMask = 0x07FFu;
@@ -679,6 +683,15 @@ enum class DayFocus {
     return "неизвестно";
 }
 
+[[nodiscard]] std::string formatExerciseMeasurement(
+    core::ExerciseMeasurement measurement) {
+    switch (measurement) {
+        case core::ExerciseMeasurement::Reps: return "повторения";
+        case core::ExerciseMeasurement::Duration: return "длительность";
+    }
+    return "неизвестно";
+}
+
 [[nodiscard]] std::string formatExerciseStructure(core::ExerciseStructure structure) {
     switch (structure) {
         case core::ExerciseStructure::Compound: return "многосуставное";
@@ -764,6 +777,8 @@ enum class DayFocus {
     out << "  Структура: " << formatExerciseStructure(exercise.getStructure())
         << '\n';
     out << "  Тип: " << formatExerciseKind(exercise.getKind()) << '\n';
+    out << "  Измерение: " << formatExerciseMeasurement(exercise.getMeasurement())
+        << '\n';
     out << "  Оборудование: "
         << formatEquipmentMask(exercise.getRequiredEquipment()) << '\n';
     out << "  Сложность: " << static_cast<int>(exercise.getDifficulty())
@@ -804,9 +819,14 @@ enum class DayFocus {
                                             std::size_t position) {
     std::ostringstream out;
     out << "  " << (position + 1) << ". "
-        << localizeExerciseName(exercise.exerciseName)
-        << " — " << exercise.sets << "×" << exercise.reps
-        << ", отдых " << exercise.restSec << " с";
+        << localizeExerciseName(exercise.exerciseName) << " — "
+        << exercise.sets << "×";
+    if (exercise.measurement == core::ExerciseMeasurement::Duration) {
+        out << exercise.durationSec.value_or(0) << " с";
+    } else {
+        out << exercise.reps;
+    }
+    out << ", отдых " << exercise.restSec << " с";
 
     if (exercise.weightKg) {
         out << ", вес ≈ " << formatDouble(*exercise.weightKg) << " кг";
@@ -828,8 +848,13 @@ enum class DayFocus {
 
     std::ostringstream out;
     out << "  " << (position + 1) << ". " << name
-        << " — " << exercise.sets << "×" << exercise.reps
-        << ", отдых " << exercise.restSec << " с";
+        << " — " << exercise.sets << "×";
+    if (exercise.measurement == core::ExerciseMeasurement::Duration) {
+        out << exercise.durationSec << " с";
+    } else {
+        out << exercise.reps;
+    }
+    out << ", отдых " << exercise.restSec << " с";
     if (exercise.weightKg) {
         out << ", вес ≈ " << formatDouble(*exercise.weightKg) << " кг";
     }
@@ -948,6 +973,9 @@ enum class DayFocus {
     }
     if (error.code() == "INVALID_ARGUMENT") {
         return std::string(serviceInvalidArgument);
+    }
+    if (error.code() == "UNSUPPORTED_MEASUREMENT") {
+        return std::string(serviceUnsupportedMeasurement);
     }
     return std::string(serviceUnknown);
 }
@@ -1372,6 +1400,11 @@ void ConsoleUI::manageOneRepMaxes() {
         const auto existing = maxes.find(*exerciseId);
         const bool hasValue = existing != maxes.end();
 
+        if (choice == 1 && !exercise->supportsOneRepMax()) {
+            out_ << durationNoOneRepMax << '\n';
+            continue;
+        }
+
         if (choice == 1) {
             out_ << currentOneRepMaxPrefix;
             if (hasValue) {
@@ -1564,66 +1597,83 @@ void ConsoleUI::editPlanExercise() {
         promptExerciseNumber, 1, static_cast<int>(day.exercises.size()));
     const app::PlanExerciseInfo& exercise = day.exercises[exerciseNumber - 1];
 
-    out_ << "Текущие параметры: " << exercise.sets << "×" << exercise.reps
-         << ", отдых " << exercise.restSec << " с";
-    if (exercise.weightKg) {
-        out_ << ", вес ≈ " << formatDouble(*exercise.weightKg) << " кг";
+    out_ << "Текущие параметры: " << exercise.sets << "×";
+    if (exercise.measurement == core::ExerciseMeasurement::Duration) {
+        out_ << exercise.durationSec.value_or(0) << " с";
     } else {
-        out_ << ", вес не задан";
+        out_ << exercise.reps;
+        if (exercise.weightKg) {
+            out_ << ", вес ≈ " << formatDouble(*exercise.weightKg) << " кг";
+        } else {
+            out_ << ", вес не задан";
+        }
     }
-    out_ << '\n';
+    out_ << ", отдых " << exercise.restSec << " с\n";
 
     const std::string setsPrompt =
         "Подходы [" + std::to_string(exercise.sets) + "]: ";
-    const std::string repsPrompt =
-        "Повторения [" + std::to_string(exercise.reps) + "]: ";
     const std::string restPrompt =
         "Отдых, с [" + std::to_string(exercise.restSec) + "]: ";
 
     const int sets =
         readOptionalInt(setsPrompt, 1, 20).value_or(exercise.sets);
-    const int reps =
-        readOptionalInt(repsPrompt, 1, 100).value_or(exercise.reps);
     const int restSec =
         readOptionalInt(restPrompt, 0, 3600).value_or(exercise.restSec);
 
-    const std::string currentWeight =
-        exercise.weightKg ? "≈ " + formatDouble(*exercise.weightKg) : "не задан";
-    const std::string weightPrompt =
-        "Вес, кг [" + currentWeight +
-        "] (пусто — оставить, - — очистить): ";
+    std::optional<int> reps;
+    std::optional<int> durationSec;
+    std::optional<double> weightKg;
 
-    std::optional<double> weightKg = exercise.weightKg;
-    while (true) {
-        const std::string line = readLine(weightPrompt);
-        if (line.empty()) {
-            break;
-        }
-        if (line == "-") {
-            weightKg = std::nullopt;
-            break;
-        }
+    if (exercise.measurement == core::ExerciseMeasurement::Duration) {
+        const int currentDuration = exercise.durationSec.value_or(60);
+        const std::string durationPrompt =
+            "Длительность подхода, с [" + std::to_string(currentDuration) + "]: ";
+        durationSec =
+            readOptionalInt(durationPrompt, 1, 3600).value_or(currentDuration);
+    } else {
+        const std::string repsPrompt =
+            "Повторения [" + std::to_string(exercise.reps) + "]: ";
+        reps = readOptionalInt(repsPrompt, 1, 100).value_or(exercise.reps);
 
-        try {
-            std::size_t parsed = 0;
-            const double value = std::stod(line, &parsed);
-            if (parsed != line.size() || !std::isfinite(value)) {
-                throw std::invalid_argument("invalid weight");
+        const std::string currentWeight =
+            exercise.weightKg ? "≈ " + formatDouble(*exercise.weightKg) : "не задан";
+        const std::string weightPrompt =
+            "Вес, кг [" + currentWeight +
+            "] (пусто — оставить, - — очистить): ";
+
+        weightKg = exercise.weightKg;
+        while (true) {
+            const std::string line = readLine(weightPrompt);
+            if (line.empty()) {
+                break;
             }
-            if (value < 0.0 || value > 1000.0) {
-                out_ << numberOutOfRange << '\n';
-                continue;
+            if (line == "-") {
+                weightKg = std::nullopt;
+                break;
             }
-            weightKg = value;
-            break;
-        } catch (const std::exception&) {
-            out_ << invalidNumber << '\n';
+
+            try {
+                std::size_t parsed = 0;
+                const double value = std::stod(line, &parsed);
+                if (parsed != line.size() || !std::isfinite(value)) {
+                    throw std::invalid_argument("invalid weight");
+                }
+                if (value < 0.0 || value > 1000.0) {
+                    out_ << numberOutOfRange << '\n';
+                    continue;
+                }
+                weightKg = value;
+                break;
+            } catch (const std::exception&) {
+                out_ << invalidNumber << '\n';
+            }
         }
     }
 
     try {
         if (!service_.updatePlanExercise(id, day.dayIndex, exercise.position,
-                                         sets, reps, restSec, weightKg)) {
+                                         sets, reps, durationSec, restSec,
+                                         weightKg)) {
             out_ << notFound << '\n';
             return;
         }

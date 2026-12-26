@@ -117,6 +117,45 @@ TEST(WorkoutPlanValidation, CollectsExerciseErrors) {
     EXPECT_NE(text.find("INVALID_REST_SEC"), std::string::npos);
 }
 
+TEST(WorkoutPlanValidation, AcceptsDurationExercises) {
+    const WorkoutPlan plan{std::vector<PlanDay>{
+        {0, "Conditioning",
+         {{20, 3, 0, 30, std::nullopt, ExerciseMeasurement::Duration, 45},
+          {55, 1, 0, 0, std::nullopt, ExerciseMeasurement::Duration, 3600}}}
+    }};
+
+    EXPECT_TRUE(plan.validate().isValid);
+}
+
+TEST(WorkoutPlanValidation, CollectsDurationErrors) {
+    const WorkoutPlan plan{std::vector<PlanDay>{
+        {0, "Bad",
+         {{20, 3, 0, 30, std::nullopt, ExerciseMeasurement::Duration, 0},
+          {55, 1, 5, 0, std::nullopt, ExerciseMeasurement::Duration, 3601},
+          {53, 2, 0, 30, 5.0, ExerciseMeasurement::Duration, 45},
+          {4, 3, 10, 60, std::nullopt, ExerciseMeasurement::Reps, 30}}}
+    }};
+
+    const ValidationResult result = plan.validate();
+    EXPECT_FALSE(result.isValid);
+    const std::string text = result.toString();
+    EXPECT_NE(text.find("INVALID_DURATION_SEC"), std::string::npos);
+    EXPECT_NE(text.find("INVALID_REPS"), std::string::npos);
+    EXPECT_NE(text.find("INVALID_WEIGHT_KG"), std::string::npos);
+}
+
+TEST(WorkoutPlanValidation, RejectsInvalidMeasurement) {
+    const WorkoutPlan plan{std::vector<PlanDay>{
+        {0, "Bad",
+         {{4, 3, 10, 60, std::nullopt,
+           static_cast<ExerciseMeasurement>(9), 0}}}
+    }};
+
+    const ValidationResult result = plan.validate();
+    EXPECT_FALSE(result.isValid);
+    EXPECT_NE(result.toString().find("INVALID_MEASUREMENT"), std::string::npos);
+}
+
 TEST(WorkoutPlanValidation, ToJsonRejectsInvalidPlan) {
     const WorkoutPlan plan{std::vector<PlanDay>{
         {-1, "Upper A", {{10, 4, 10, 135}}}

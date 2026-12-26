@@ -19,19 +19,46 @@ constexpr int kMinSets = 1;
 constexpr int kMaxSets = 20;
 constexpr int kMinReps = 1;
 constexpr int kMaxReps = 100;
+constexpr int kMinDurationSec = 1;
+constexpr int kMaxDurationSec = 3600;
 constexpr int kMinRestSec = 0;
 constexpr int kMaxRestSec = 3600;
 
-void validateExerciseParameters(int sets, int reps, int restSec,
-                                const std::optional<double>& weightKg) {
+void validateSetsAndRest(int sets, int restSec) {
     if (sets < kMinSets || sets > kMaxSets) {
         throw std::invalid_argument("sets must be between 1 and 20");
     }
-    if (reps < kMinReps || reps > kMaxReps) {
-        throw std::invalid_argument("reps must be between 1 and 100");
-    }
     if (restSec < kMinRestSec || restSec > kMaxRestSec) {
         throw std::invalid_argument("restSec must be between 0 and 3600");
+    }
+}
+
+void validateExerciseParameters(core::ExerciseMeasurement measurement,
+                                std::optional<int> reps,
+                                std::optional<int> durationSec,
+                                const std::optional<double>& weightKg) {
+    if (measurement == core::ExerciseMeasurement::Duration) {
+        if (!durationSec || *durationSec < kMinDurationSec ||
+            *durationSec > kMaxDurationSec) {
+            throw std::invalid_argument("durationSec must be between 1 and 3600");
+        }
+        if (reps) {
+            throw std::invalid_argument("reps are not allowed for duration exercises");
+        }
+        if (weightKg) {
+            throw std::invalid_argument("weight is not allowed for duration exercises");
+        }
+        return;
+    }
+
+    if (measurement != core::ExerciseMeasurement::Reps) {
+        throw std::invalid_argument("unsupported exercise measurement");
+    }
+    if (!reps || *reps < kMinReps || *reps > kMaxReps) {
+        throw std::invalid_argument("reps must be between 1 and 100");
+    }
+    if (durationSec) {
+        throw std::invalid_argument("durationSec is not allowed for reps exercises");
     }
     if (weightKg && (!std::isfinite(*weightKg) || *weightKg < 0.0)) {
         throw std::invalid_argument("weightKg must be finite and non-negative");
@@ -70,9 +97,15 @@ void WorkoutService::setOneRepMax(int64_t userId, core::ExerciseId exerciseId, d
     if (!std::isfinite(kg) || kg <= 0.0) {
         throw std::invalid_argument("one-rep max must be finite and positive");
     }
-    if (!exercises_.findById(exerciseId)) {
+    const std::optional<core::Exercise> exercise = exercises_.findById(exerciseId);
+    if (!exercise) {
         throw ServiceError("EXERCISE_NOT_FOUND",
                            "Exercise " + std::to_string(exerciseId) + " not found");
+    }
+    if (!exercise->supportsOneRepMax()) {
+        throw ServiceError("UNSUPPORTED_MEASUREMENT",
+                           "Duration exercise " + std::to_string(exerciseId) +
+                               " does not support one-rep max");
     }
 
     const core::UserProfile profile = requireProfile(userId);
@@ -158,6 +191,24 @@ int64_t WorkoutService::saveGeneratedPlan(const core::UserProfile& profile,
         throw ServiceError("INVALID_ARGUMENT", "Plan name must not be empty");
     }
 
+    for (const core::PlanDay& day : plan.getDays()) {
+        for (const core::PlannedExercise& planned : day.exercises) {
+            const std::optional<core::Exercise> exercise =
+                exercises_.findById(planned.exerciseId);
+            if (!exercise) {
+                throw ServiceError(
+                    "EXERCISE_NOT_FOUND",
+                    "Exercise " + std::to_string(planned.exerciseId) + " not found");
+            }
+            if (exercise->getMeasurement() != planned.measurement) {
+                throw ServiceError(
+                    "INVALID_ARGUMENT",
+                    "Plan exercise measurement does not match exercise " +
+                        std::to_string(planned.exerciseId));
+            }
+        }
+    }
+
     const infra::PlanRecord record = PlanMapper::fromGeneratedPlan(
         plan, profile.getId(), name, profile.getGoal(),
         static_cast<int>(profile.getFrequency()), isActive, notes);
@@ -165,9 +216,10 @@ int64_t WorkoutService::saveGeneratedPlan(const core::UserProfile& profile,
 }
 
 bool WorkoutService::updatePlanExercise(int64_t planId, int dayIndex, int position,
-                                        int sets, int reps, int restSec,
+                                        int sets, std::optional<int> reps,
+                                        std::optional<int> durationSec, int restSec,
                                         std::optional<double> weightKg) {
-    validateExerciseParameters(sets, reps, restSec, weightKg);
+    validateSetsAndRest(sets, restSec);
 
     std::optional<infra::PlanRecord> record = plans_.findById(planId);
     if (!record) {
@@ -191,10 +243,26 @@ bool WorkoutService::updatePlanExercise(int64_t planId, int dayIndex, int positi
         return false;
     }
 
+    const std::optional<core::Exercise> exercise =
+        exercises_.findById(exerciseIt->exerciseId);
+    if (!exercise) {
+        throw ServiceError(
+            "EXERCISE_NOT_FOUND",
+            "Exercise " + std::to_string(exerciseIt->exerciseId) + " not found");
+    }
+    validateExerciseParameters(exercise->getMeasurement(), reps, durationSec, weightKg);
+
     exerciseIt->sets = sets;
-    exerciseIt->reps = reps;
     exerciseIt->restSec = restSec;
-    exerciseIt->weightKg = weightKg;
+    if (exercise->isDurationBased()) {
+        exerciseIt->reps = std::nullopt;
+        exerciseIt->durationSec = durationSec;
+        exerciseIt->weightKg = std::nullopt;
+    } else {
+        exerciseIt->reps = reps;
+        exerciseIt->durationSec = std::nullopt;
+        exerciseIt->weightKg = weightKg;
+    }
 
     // PlanRepository::save() replaces days and exercises as a whole. Keep the
     // active flag and force updated_at so the edit is visible to the UI.

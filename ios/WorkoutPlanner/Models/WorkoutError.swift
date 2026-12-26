@@ -7,6 +7,7 @@ enum WorkoutError: Error, Equatable, LocalizedError {
     case exerciseNotFound
     case emptyPlan
     case invalidArgument
+    case unsupportedMeasurement
     case unknown
 
     var errorDescription: String? {
@@ -23,6 +24,8 @@ enum WorkoutError: Error, Equatable, LocalizedError {
             return WorkoutStrings.errorEmptyPlan
         case .invalidArgument:
             return WorkoutStrings.errorInvalidArgument
+        case .unsupportedMeasurement:
+            return WorkoutStrings.errorUnsupportedMeasurement
         case .unknown:
             return WorkoutStrings.errorUnknown
         }

@@ -212,7 +212,8 @@ final class ProfilesViewModelTests: XCTestCase {
         await listViewModel.load()
         XCTAssertNil(listViewModel.errorMessage)
         XCTAssertTrue(listViewModel.maxes.isEmpty)
-        XCTAssertEqual(listViewModel.exercises.count, 36)
+        XCTAssertEqual(listViewModel.exercises.count, 58)
+        XCTAssertEqual(listViewModel.exercises.filter(\.isDurationBased).count, 8)
         XCTAssertTrue(listViewModel.usedExerciseIds.isEmpty)
 
         let newEditor = OneRepMaxEditorViewModel(
@@ -222,7 +223,9 @@ final class ProfilesViewModelTests: XCTestCase {
             usedExerciseIds: listViewModel.usedExerciseIds,
             client: client
         )
-        XCTAssertEqual(newEditor.availableExercises.count, 36)
+        XCTAssertEqual(newEditor.availableExercises.count, 50)
+        XCTAssertTrue(newEditor.availableExercises.allSatisfy(\.supportsOneRepMax))
+        XCTAssertFalse(newEditor.availableExercises.contains { $0.isDurationBased })
         XCTAssertEqual(newEditor.weightKg, 50)
         XCTAssertTrue(newEditor.canSave)
         let selectedExerciseId = try XCTUnwrap(newEditor.selectedExerciseId)
@@ -267,7 +270,7 @@ final class ProfilesViewModelTests: XCTestCase {
             usedExerciseIds: listViewModel.usedExerciseIds,
             client: client
         )
-        XCTAssertEqual(secondEditor.availableExercises.count, 35)
+        XCTAssertEqual(secondEditor.availableExercises.count, 49)
         XCTAssertFalse(
             secondEditor.availableExercises.contains { $0.id == selectedExerciseId }
         )
@@ -370,6 +373,19 @@ final class ProfilesViewModelTests: XCTestCase {
         XCTAssertEqual(maxes.count, 1)
         XCTAssertEqual(maxes.first?.exerciseId, exerciseId)
         XCTAssertEqual(maxes.first?.weightKg ?? 0, 55, accuracy: 0.001)
+
+        let plank = try XCTUnwrap(exercises.first { $0.name == "Plank" })
+        do {
+            try await client.setOneRepMax(
+                profileId: profileId,
+                exerciseId: plank.id,
+                weightKg: 50
+            )
+            XCTFail("Expected unsupported measurement error")
+        } catch let error as WorkoutError {
+            XCTAssertEqual(error, .unsupportedMeasurement)
+            XCTAssertEqual(error.message, WorkoutStrings.errorUnsupportedMeasurement)
+        }
     }
 
     private func makeDefaults() throws -> UserDefaults {

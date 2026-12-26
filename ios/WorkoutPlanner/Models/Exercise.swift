@@ -8,6 +8,7 @@ struct Exercise: Identifiable, Hashable {
     let secondaryMuscles: [MuscleGroup]
     let structure: ExerciseStructure
     let kind: ExerciseKind
+    let measurement: ExerciseMeasurement
     let purposeType: PurposeType
     let movementPattern: MovementPattern
     let requiredEquipment: Equipment
@@ -26,6 +27,14 @@ struct Exercise: Identifiable, Hashable {
     let regressionId: Int64?
     let progressionId: Int64?
     let selectionPriority: Int
+
+    var isDurationBased: Bool {
+        measurement == .duration
+    }
+
+    var supportsOneRepMax: Bool {
+        measurement == .reps
+    }
 }
 
 struct ExerciseFilter: Equatable {

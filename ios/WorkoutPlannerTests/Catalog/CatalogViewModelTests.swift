@@ -10,33 +10,44 @@ final class CatalogViewModelTests: XCTestCase {
         await viewModel.loadIfNeeded()
         XCTAssertNil(viewModel.errorMessage)
         XCTAssertFalse(viewModel.isLoading)
-        XCTAssertEqual(viewModel.exercises.count, 36)
-        XCTAssertEqual(viewModel.filteredExercises.count, 36)
+        XCTAssertEqual(viewModel.exercises.count, 58)
+        XCTAssertEqual(viewModel.filteredExercises.count, 58)
         XCTAssertFalse(viewModel.hasActiveFilters)
         XCTAssertFalse(viewModel.hasQueryOrFilters)
 
         viewModel.searchText = "жим лёжа"
-        XCTAssertEqual(viewModel.filteredExercises.count, 1)
-        XCTAssertEqual(viewModel.filteredExercises.first?.name, "Bench Press")
+        XCTAssertEqual(
+            Set(viewModel.filteredExercises.map(\.name)),
+            ["Bench Press", "Close-Grip Bench Press", "Decline Bench Press", "Skull Crusher"]
+        )
         XCTAssertTrue(viewModel.hasQueryOrFilters)
 
         viewModel.searchText = "ЖИМ ЛЕЖА"
-        XCTAssertEqual(viewModel.filteredExercises.map(\.name), ["Bench Press"])
+        XCTAssertEqual(
+            Set(viewModel.filteredExercises.map(\.name)),
+            ["Bench Press", "Close-Grip Bench Press", "Decline Bench Press", "Skull Crusher"]
+        )
 
         viewModel.searchText = "BENCH"
         XCTAssertEqual(
             Set(viewModel.filteredExercises.map(\.name)),
-            ["Bench Press", "Dumbbell Bench Press", "Incline Barbell Bench Press"]
+            [
+                "Bench Press",
+                "Dumbbell Bench Press",
+                "Incline Barbell Bench Press",
+                "Decline Bench Press",
+                "Close-Grip Bench Press",
+            ]
         )
 
         viewModel.searchText = "присед"
         XCTAssertEqual(
             Set(viewModel.filteredExercises.map(\.name)),
-            ["Barbell Back Squat", "Front Squat", "Goblet Squat"]
+            ["Barbell Back Squat", "Front Squat", "Goblet Squat", "Hack Squat"]
         )
 
         viewModel.searchText = "   "
-        XCTAssertEqual(viewModel.filteredExercises.count, 36)
+        XCTAssertEqual(viewModel.filteredExercises.count, 58)
         XCTAssertFalse(viewModel.hasQueryOrFilters)
 
         viewModel.searchText = "несуществующее упражнение"
@@ -45,7 +56,7 @@ final class CatalogViewModelTests: XCTestCase {
 
         viewModel.resetSearchAndFilters()
         XCTAssertEqual(viewModel.searchText, "")
-        XCTAssertEqual(viewModel.filteredExercises.count, 36)
+        XCTAssertEqual(viewModel.filteredExercises.count, 58)
     }
 
     func testCatalogStructuredFiltersAndReset() async throws {
@@ -70,12 +81,12 @@ final class CatalogViewModelTests: XCTestCase {
 
         viewModel.resetFilters()
         XCTAssertFalse(viewModel.hasActiveFilters)
-        XCTAssertEqual(viewModel.filteredExercises.count, 36)
+        XCTAssertEqual(viewModel.filteredExercises.count, 58)
 
         viewModel.structure = .isolation
         XCTAssertEqual(
             Set(viewModel.filteredExercises.map(\.id)),
-            [11, 12, 13, 20, 22, 23, 24, 25, 32]
+            [11, 12, 13, 20, 22, 23, 24, 25, 32, 39, 42, 43, 44, 46, 47, 50, 51, 54]
         )
         viewModel.resetFilters()
 
@@ -89,7 +100,15 @@ final class CatalogViewModelTests: XCTestCase {
         viewModel.equipment = Equipment(rawValue: 0)
         XCTAssertEqual(
             Set(viewModel.filteredExercises.map(\.name)),
-            ["Push-up", "Plank"]
+            [
+                "Push-up",
+                "Plank",
+                "Step Ups",
+                "Side Plank",
+                "90/90 Hold",
+                "Cat-Cow",
+                "World's Greatest Stretch",
+            ]
         )
         XCTAssertTrue(viewModel.filteredExercises.allSatisfy { $0.requiredEquipment.isEmpty })
 
@@ -101,7 +120,7 @@ final class CatalogViewModelTests: XCTestCase {
 
         viewModel.resetSearchAndFilters()
         XCTAssertEqual(viewModel.searchText, "")
-        XCTAssertEqual(viewModel.filteredExercises.count, 36)
+        XCTAssertEqual(viewModel.filteredExercises.count, 58)
     }
 
     func testCatalogErrorAndRetry() async throws {
@@ -118,8 +137,10 @@ final class CatalogViewModelTests: XCTestCase {
         mock.errorToThrow = nil
         await viewModel.load()
         XCTAssertNil(viewModel.errorMessage)
-        XCTAssertEqual(viewModel.exercises.count, 36)
-        XCTAssertEqual(viewModel.filteredExercises.count, 36)
+        XCTAssertEqual(viewModel.exercises.count, 58)
+        XCTAssertEqual(viewModel.exercises.filter(\.isDurationBased).count, 8)
+        XCTAssertEqual(viewModel.exercises.filter(\.supportsOneRepMax).count, 50)
+        XCTAssertEqual(viewModel.filteredExercises.count, 58)
     }
 
     func testExerciseDetailLoadsOneRepMaxForSelectedProfile() async throws {
@@ -182,11 +203,29 @@ final class CatalogViewModelTests: XCTestCase {
         )
         await missingExercise.load()
         XCTAssertEqual(missingExercise.errorMessage, WorkoutStrings.errorExerciseNotFound)
+
+        let plank = try XCTUnwrap(exercises.first { $0.name == "Plank" })
+        XCTAssertTrue(plank.isDurationBased)
+        XCTAssertFalse(plank.supportsOneRepMax)
+        XCTAssertEqual(plank.measurement, .duration)
+        let durationDetail = ExerciseDetailViewModel(
+            exercise: plank,
+            profileId: profileId,
+            client: client
+        )
+        await durationDetail.load()
+        XCTAssertNil(durationDetail.errorMessage)
+        XCTAssertNil(durationDetail.oneRepMaxKg)
+        XCTAssertEqual(durationDetail.oneRepMaxLabel, WorkoutStrings.oneRepMaxNotSet)
     }
 
     func testWorkoutFormatCatalogHelpers() {
         XCTAssertEqual(WorkoutFormat.seconds(90), "90 сек")
         XCTAssertEqual(WorkoutFormat.difficulty(4), "4/5")
+        XCTAssertEqual(
+            WorkoutFormat.prescription(sets: 3, durationSec: 45, restSec: 60),
+            "3 × 45 сек · отдых 60 сек"
+        )
     }
 
     private func makeClient() throws -> WorkoutClient {
@@ -204,6 +243,7 @@ final class CatalogViewModelTests: XCTestCase {
             secondaryMuscles: [],
             structure: .compound,
             kind: .resistance,
+            measurement: .reps,
             purposeType: .main,
             movementPattern: .pushHorizontal,
             requiredEquipment: .barbell,

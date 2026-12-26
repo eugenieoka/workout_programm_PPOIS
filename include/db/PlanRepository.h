@@ -23,7 +23,8 @@ struct PlanExerciseRecord {
     core::ExerciseId exerciseId = -1;
     int position = -1;              // < 0 -> position in the vector
     int sets = 0;
-    int reps = 0;
+    std::optional<int> reps;
+    std::optional<int> durationSec;
     int restSec = 60;
     std::optional<double> weightKg;
     std::string notes;
@@ -244,8 +245,9 @@ private:
                          "INSERT INTO plan_days (plan_id, day_index, name) VALUES (?, ?, ?);");
         Statement exerciseIns(db_.getRawConnection(), R"(
             INSERT INTO plan_exercises
-                (plan_day_id, exercise_id, position, sets, reps, rest_sec, weight_kg, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+                (plan_day_id, exercise_id, position, sets, reps, duration_sec,
+                 rest_sec, weight_kg, notes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
         )");
 
         int autoDayIndex = 0;
@@ -264,9 +266,21 @@ private:
                     throw std::invalid_argument(
                         "PlanRepository::save: exercise id must be positive");
                 }
-                if (exercise.sets <= 0 || exercise.reps <= 0) {
+                const bool hasReps = exercise.reps.has_value();
+                const bool hasDuration = exercise.durationSec.has_value();
+                if (hasReps == hasDuration) {
                     throw std::invalid_argument(
-                        "PlanRepository::save: sets and reps must be positive");
+                        "PlanRepository::save: exactly one of reps or durationSec is required");
+                }
+                if (exercise.sets <= 0 ||
+                    (hasReps && *exercise.reps <= 0) ||
+                    (hasDuration && *exercise.durationSec <= 0)) {
+                    throw std::invalid_argument(
+                        "PlanRepository::save: sets and exercise target must be positive");
+                }
+                if (hasDuration && exercise.weightKg.has_value()) {
+                    throw std::invalid_argument(
+                        "PlanRepository::save: duration exercises must not have weight");
                 }
 
                 const int position =
@@ -276,14 +290,23 @@ private:
                 exerciseIns.bind(2, exercise.exerciseId);
                 exerciseIns.bind(3, position);
                 exerciseIns.bind(4, exercise.sets);
-                exerciseIns.bind(5, exercise.reps);
-                exerciseIns.bind(6, exercise.restSec);
-                if (exercise.weightKg) {
-                    exerciseIns.bind(7, *exercise.weightKg);
+                if (hasReps) {
+                    exerciseIns.bind(5, *exercise.reps);
                 } else {
-                    exerciseIns.bindNull(7);
+                    exerciseIns.bindNull(5);
                 }
-                exerciseIns.bind(8, exercise.notes);
+                if (hasDuration) {
+                    exerciseIns.bind(6, *exercise.durationSec);
+                } else {
+                    exerciseIns.bindNull(6);
+                }
+                exerciseIns.bind(7, exercise.restSec);
+                if (exercise.weightKg) {
+                    exerciseIns.bind(8, *exercise.weightKg);
+                } else {
+                    exerciseIns.bindNull(8);
+                }
+                exerciseIns.bind(9, exercise.notes);
                 exerciseIns.exec();
                 exerciseIns.reset();
 
@@ -329,7 +352,8 @@ private:
 
     std::vector<PlanExerciseRecord> loadExercises(int64_t planDayId) {
         Statement stmt(db_.getRawConnection(), R"(
-            SELECT id, plan_day_id, exercise_id, position, sets, reps, rest_sec, weight_kg, notes
+            SELECT id, plan_day_id, exercise_id, position, sets, reps, duration_sec,
+                   rest_sec, weight_kg, notes
             FROM plan_exercises WHERE plan_day_id = ? ORDER BY position;
         )");
         stmt.bind(1, planDayId);
@@ -342,12 +366,17 @@ private:
             exercise.exerciseId = stmt.columnInt64(2);
             exercise.position = stmt.columnInt(3);
             exercise.sets = stmt.columnInt(4);
-            exercise.reps = stmt.columnInt(5);
-            exercise.restSec = stmt.columnInt(6);
-            if (!stmt.columnIsNull(7)) {
-                exercise.weightKg = stmt.columnDouble(7);
+            if (!stmt.columnIsNull(5)) {
+                exercise.reps = stmt.columnInt(5);
             }
-            exercise.notes = stmt.columnText(8);
+            if (!stmt.columnIsNull(6)) {
+                exercise.durationSec = stmt.columnInt(6);
+            }
+            exercise.restSec = stmt.columnInt(7);
+            if (!stmt.columnIsNull(8)) {
+                exercise.weightKg = stmt.columnDouble(8);
+            }
+            exercise.notes = stmt.columnText(9);
             result.push_back(std::move(exercise));
         }
         return result;

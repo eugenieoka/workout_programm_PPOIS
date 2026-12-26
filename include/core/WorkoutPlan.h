@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "Exercise.h"
 #include "Types.h"
 #include "ValidationResult.h"
 
@@ -16,6 +17,8 @@ struct PlannedExercise {
     int reps = 0;
     int restSec = 0;
     std::optional<double> weightKg = std::nullopt;
+    ExerciseMeasurement measurement = ExerciseMeasurement::Reps;
+    int durationSec = 0;
 };
 
 struct PlanDay {
@@ -38,8 +41,10 @@ public:
      *
      * An empty plan is valid. For non-empty plans, day indices must be
      * non-negative and unique, day names must not be blank, and every exercise
-     * must have a positive id, in-range sets/reps/restSec, and an optional
-     * finite, non-negative weightKg.
+     * must have a positive id, in-range sets/restSec, and either:
+     *  - Reps measurement: reps 1..100, no durationSec, optional finite
+     *    non-negative weightKg;
+     *  - Duration measurement: durationSec 1..3600, no reps or weightKg.
      */
     [[nodiscard]] ValidationResult validate() const;
 

@@ -48,7 +48,7 @@ TEST(DatabaseInitializerTest, InitializesFileDatabaseAndIsIdempotent) {
         initializer.initialize();
 
         infra::Database& db = initializer.database();
-        EXPECT_EQ(infra::ExerciseRepository(db).findAll().size(), 36u);
+        EXPECT_EQ(infra::ExerciseRepository(db).findAll().size(), 58u);
 
         infra::Statement version(db.getRawConnection(), "PRAGMA user_version;");
         ASSERT_TRUE(version.step());
@@ -59,14 +59,14 @@ TEST(DatabaseInitializerTest, InitializesFileDatabaseAndIsIdempotent) {
     {
         DatabaseInitializer initializer(dbPath, WORKOUT_DATA_DIR);
         initializer.initialize();
-        EXPECT_EQ(infra::ExerciseRepository(initializer.database()).findAll().size(), 36u);
+        EXPECT_EQ(infra::ExerciseRepository(initializer.database()).findAll().size(), 58u);
     }
 }
 
 TEST(DatabaseInitializerTest, InitializesInMemoryDatabase) {
     DatabaseInitializer initializer(":memory:", WORKOUT_DATA_DIR);
     initializer.initialize();
-    EXPECT_EQ(infra::ExerciseRepository(initializer.database()).findAll().size(), 36u);
+    EXPECT_EQ(infra::ExerciseRepository(initializer.database()).findAll().size(), 58u);
 }
 
 TEST(DatabaseInitializerTest, RejectsUnsupportedSchemaVersion) {

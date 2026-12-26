@@ -86,6 +86,13 @@ ExerciseKind kindFromString(std::string_view value) {
     throw std::runtime_error("Unknown ExerciseKind value: " + std::string(value));
 }
 
+ExerciseMeasurement measurementFromString(std::string_view value) {
+    if (value == "Reps")     return ExerciseMeasurement::Reps;
+    if (value == "Duration") return ExerciseMeasurement::Duration;
+    throw std::runtime_error("Unknown ExerciseMeasurement value: " +
+                             std::string(value));
+}
+
 PurposeType purposeFromString(std::string_view value) {
     if (value == "Main")         return PurposeType::Main;
     if (value == "Accessory")    return PurposeType::Accessory;
@@ -168,6 +175,7 @@ std::string Exercise::toJson() const {
     root["MovementPattern"] = patternToString(pattern_);
     root["RequiredEquipment"] = detail::equipmentToStrings(requiredEquipment_);
     root["OptionalEquipment"] = detail::equipmentToStrings(optionalEquipment_);
+    root["Measurement"] = toString(measurement_);
     root["Difficulty"] = difficulty_;
     root["Met"] = met_;
     root["EstimatedSetDurationSec"] = estimatedSetDurationSec_;
@@ -231,6 +239,17 @@ Exercise Exercise::fromJson(const std::string& text) {
 
         if (root.contains("OptionalEquipment") && !root["OptionalEquipment"].is_null()) {
             data.optionalEquipment = detail::equipmentFromJson(root["OptionalEquipment"]);
+        }
+
+        if (root.contains("Measurement") && !root["Measurement"].is_null()) {
+            if (!root["Measurement"].is_string()) {
+                throw std::runtime_error("Measurement must be a string");
+            }
+            data.measurement =
+                measurementFromString(root["Measurement"].get<std::string>());
+        } else if (data.kind == ExerciseKind::Cardio ||
+                   data.kind == ExerciseKind::Mobility) {
+            data.measurement = ExerciseMeasurement::Duration;
         }
 
         data.difficulty = difficultyFromJson(root);

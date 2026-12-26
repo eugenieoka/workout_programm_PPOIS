@@ -98,6 +98,8 @@ NSError *MapException(const std::exception& exception) {
             mapped = WPErrorEmptyPlan;
         } else if (code == "INVALID_ARGUMENT") {
             mapped = WPErrorInvalidArgument;
+        } else if (code == "UNSUPPORTED_MEASUREMENT") {
+            mapped = WPErrorUnsupportedMeasurement;
         }
         return MakeError(mapped, ToNSString(exception.what()));
     }
@@ -208,6 +210,7 @@ WPExercise *ToWPExercise(const workout::core::Exercise& exercise) {
     dto.secondaryMuscles = secondary;
     dto.structure = static_cast<WPExerciseStructure>(exercise.getStructure());
     dto.kind = static_cast<WPExerciseKind>(exercise.getKind());
+    dto.measurement = static_cast<WPExerciseMeasurement>(exercise.getMeasurement());
     dto.purposeType = static_cast<WPPurposeType>(exercise.getPurposeType());
     dto.movementPattern = static_cast<WPMovementPattern>(exercise.getMovementPattern());
     dto.requiredEquipment = static_cast<WPEquipmentMask>(exercise.getRequiredEquipment());
@@ -238,8 +241,10 @@ WPPlanExerciseInfo *ToWPPlanExerciseInfo(const workout::app::PlanExerciseInfo& e
     dto.position = exercise.position;
     dto.exerciseId = exercise.exerciseId;
     dto.exerciseName = ToNSString(exercise.exerciseName);
+    dto.measurement = static_cast<WPExerciseMeasurement>(exercise.measurement);
     dto.sets = exercise.sets;
     dto.reps = exercise.reps;
+    dto.durationSec = exercise.durationSec ? @(*exercise.durationSec) : nil;
     dto.restSec = exercise.restSec;
     dto.weightKg = NullableDouble(exercise.weightKg);
     dto.notes = ToNSString(exercise.notes);
@@ -609,8 +614,14 @@ WPPlanInfo *ToWPPlanInfo(const workout::app::PlanInfo& plan) {
                     exerciseDto.exerciseName = nameIt != names.end()
                         ? ToNSString(nameIt->second)
                         : ToNSString("#" + std::to_string(exercise.exerciseId));
+                    exerciseDto.measurement =
+                        static_cast<WPExerciseMeasurement>(exercise.measurement);
                     exerciseDto.sets = exercise.sets;
                     exerciseDto.reps = exercise.reps;
+                    exerciseDto.durationSec =
+                        exercise.measurement == workout::core::ExerciseMeasurement::Duration
+                            ? @(exercise.durationSec)
+                            : nil;
                     exerciseDto.restSec = exercise.restSec;
                     exerciseDto.weightKg = NullableDouble(exercise.weightKg);
                     [exercises addObject:exerciseDto];
@@ -695,24 +706,33 @@ WPPlanInfo *ToWPPlanInfo(const workout::app::PlanInfo& plan) {
 }
 
 - (void)updatePlanExerciseForPlanId:(int64_t)planId
-                           dayIndex:(int)dayIndex
-                           position:(int)position
-                               sets:(int)sets
-                               reps:(int)reps
-                            restSec:(int)restSec
+                           dayIndex:(NSInteger)dayIndex
+                           position:(NSInteger)position
+                               sets:(NSInteger)sets
+                               reps:(nullable NSNumber *)reps
+                        durationSec:(nullable NSNumber *)durationSec
+                            restSec:(NSInteger)restSec
                            weightKg:(nullable NSNumber *)weightKg
                          completion:(void (^)(BOOL updated, NSError * _Nullable error))completion {
     dispatch_async(_queue, ^{
         BOOL updated = NO;
         NSError *error = RunAndMapError([&]() {
+            std::optional<int> repsValue;
+            if (reps != nil) {
+                repsValue = reps.intValue;
+            }
+            std::optional<int> durationValue;
+            if (durationSec != nil) {
+                durationValue = durationSec.intValue;
+            }
             std::optional<double> weight;
             if (weightKg != nil) {
                 weight = weightKg.doubleValue;
             }
             updated = self->_service->updatePlanExercise(
                 planId, static_cast<int>(dayIndex), static_cast<int>(position),
-                static_cast<int>(sets), static_cast<int>(reps), static_cast<int>(restSec),
-                weight);
+                static_cast<int>(sets), repsValue, durationValue,
+                static_cast<int>(restSec), weight);
         });
         DeliverOnMain(^{ completion(error == nil ? updated : NO, error); });
     });

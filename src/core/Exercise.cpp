@@ -149,6 +149,15 @@ std::string validateExerciseData(const ExerciseData& data) {
         addError("Kind value is out of range");
     }
 
+    if (static_cast<uint8_t>(data.measurement) >
+        static_cast<uint8_t>(ExerciseMeasurement::Duration)) {
+        addError("Measurement value is out of range");
+    } else if ((data.kind == ExerciseKind::Cardio ||
+                data.kind == ExerciseKind::Mobility) &&
+               data.measurement != ExerciseMeasurement::Duration) {
+        addError("Cardio and mobility exercises must use duration measurement");
+    }
+
     if (!isValidPurpose(data.purposeType)) {
         addError("Purpose type value is out of range");
     }
@@ -213,6 +222,14 @@ std::string validateExerciseData(const ExerciseData& data) {
 }
 
 } // namespace detail
+
+const char* toString(ExerciseMeasurement measurement) noexcept {
+    switch (measurement) {
+        case ExerciseMeasurement::Reps:     return "Reps";
+        case ExerciseMeasurement::Duration: return "Duration";
+    }
+    return "Unknown";
+}
 
 const char* toString(MuscleGroup mg) noexcept {
     switch (mg) {
@@ -302,7 +319,8 @@ std::optional<Exercise> Exercise::create(
     bool isUnilateral,
     std::optional<ExerciseId> regressionId,
     std::optional<ExerciseId> progressionId,
-    int selectionPriority) {
+    int selectionPriority,
+    ExerciseMeasurement measurement) {
     ExerciseData data;
     data.id = id;
     data.name = std::move(name);
@@ -315,6 +333,7 @@ std::optional<Exercise> Exercise::create(
     data.pattern = pattern;
     data.requiredEquipment = requiredEquipment;
     data.optionalEquipment = optionalEquipment;
+    data.measurement = measurement;
     data.difficulty = difficulty;
     data.met = met;
     data.estimatedSetDurationSec = estimatedSetDurationSec;
@@ -357,6 +376,7 @@ Exercise::Exercise(const ExerciseData& data)
       pattern_(data.pattern),
       requiredEquipment_(data.requiredEquipment),
       optionalEquipment_(data.optionalEquipment),
+      measurement_(data.measurement),
       difficulty_(data.difficulty),
       met_(data.met),
       estimatedSetDurationSec_(data.estimatedSetDurationSec),

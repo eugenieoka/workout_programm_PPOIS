@@ -168,15 +168,27 @@ struct PlanDetailView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(ExerciseCatalog.localizedName(for: exercise.exerciseName))
                 .font(.headline)
-            Text(
-                WorkoutFormat.prescription(
-                    sets: exercise.sets,
-                    reps: exercise.reps,
-                    restSec: exercise.restSec
+            if exercise.isDurationBased {
+                Text(
+                    WorkoutFormat.prescription(
+                        sets: exercise.sets,
+                        durationSec: exercise.durationSec ?? 0,
+                        restSec: exercise.restSec
+                    )
                 )
-            )
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            } else {
+                Text(
+                    WorkoutFormat.prescription(
+                        sets: exercise.sets,
+                        reps: exercise.reps,
+                        restSec: exercise.restSec
+                    )
+                )
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            }
             if let weightKg = exercise.weightKg {
                 Text(WorkoutFormat.approximateWeight(weightKg))
                     .font(.subheadline)

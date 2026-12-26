@@ -15,6 +15,8 @@ constexpr int kMinSets = 1;
 constexpr int kMaxSets = 20;
 constexpr int kMinReps = 1;
 constexpr int kMaxReps = 100;
+constexpr int kMinDurationSec = 1;
+constexpr int kMaxDurationSec = 3600;
 constexpr int kMinRestSec = 0;
 constexpr int kMaxRestSec = 3600;
 
@@ -28,11 +30,37 @@ void validateExercise(const core::PlannedExercise& exercise, std::size_t dayInde
     if (exercise.sets < kMinSets || exercise.sets > kMaxSets) {
         throw std::invalid_argument("PlanMapper: sets must be between 1 and 20 at " + where);
     }
+    if (exercise.restSec < kMinRestSec || exercise.restSec > kMaxRestSec) {
+        throw std::invalid_argument("PlanMapper: restSec must be between 0 and 3600 at " + where);
+    }
+
+    if (exercise.measurement == core::ExerciseMeasurement::Duration) {
+        if (exercise.durationSec < kMinDurationSec ||
+            exercise.durationSec > kMaxDurationSec) {
+            throw std::invalid_argument(
+                "PlanMapper: duration must be between 1 and 3600 at " + where);
+        }
+        if (exercise.reps != 0) {
+            throw std::invalid_argument(
+                "PlanMapper: reps must be unset for duration exercises at " + where);
+        }
+        if (exercise.weightKg) {
+            throw std::invalid_argument(
+                "PlanMapper: weight is not allowed for duration exercises at " + where);
+        }
+        return;
+    }
+
+    if (exercise.measurement != core::ExerciseMeasurement::Reps) {
+        throw std::invalid_argument(
+            "PlanMapper: unknown exercise measurement at " + where);
+    }
     if (exercise.reps < kMinReps || exercise.reps > kMaxReps) {
         throw std::invalid_argument("PlanMapper: reps must be between 1 and 100 at " + where);
     }
-    if (exercise.restSec < kMinRestSec || exercise.restSec > kMaxRestSec) {
-        throw std::invalid_argument("PlanMapper: restSec must be between 0 and 3600 at " + where);
+    if (exercise.durationSec != 0) {
+        throw std::invalid_argument(
+            "PlanMapper: duration must be unset for reps exercises at " + where);
     }
     if (exercise.weightKg &&
         (!std::isfinite(*exercise.weightKg) || *exercise.weightKg < 0.0)) {
@@ -92,9 +120,16 @@ infra::PlanRecord PlanMapper::fromGeneratedPlan(const core::WorkoutPlan& plan,
             exerciseRecord.exerciseId = exercise.exerciseId;
             exerciseRecord.position = static_cast<int>(position); // zero-based by contract
             exerciseRecord.sets = exercise.sets;
-            exerciseRecord.reps = exercise.reps;
+            if (exercise.measurement == core::ExerciseMeasurement::Duration) {
+                exerciseRecord.durationSec = exercise.durationSec;
+                exerciseRecord.reps = std::nullopt;
+                exerciseRecord.weightKg = std::nullopt;
+            } else {
+                exerciseRecord.reps = exercise.reps;
+                exerciseRecord.durationSec = std::nullopt;
+                exerciseRecord.weightKg = exercise.weightKg;
+            }
             exerciseRecord.restSec = exercise.restSec;
-            exerciseRecord.weightKg = exercise.weightKg;
             exerciseRecord.notes.clear();
             dayRecord.exercises.push_back(std::move(exerciseRecord));
         }
@@ -140,9 +175,17 @@ PlanInfo PlanMapper::toPlanInfo(
                                             ? nameIt->second
                                             : "#" + std::to_string(exercise.exerciseId);
             exerciseInfo.sets = exercise.sets;
-            exerciseInfo.reps = exercise.reps;
+            if (exercise.durationSec) {
+                exerciseInfo.measurement = core::ExerciseMeasurement::Duration;
+                exerciseInfo.reps = 0;
+                exerciseInfo.durationSec = exercise.durationSec;
+                exerciseInfo.weightKg = std::nullopt;
+            } else {
+                exerciseInfo.measurement = core::ExerciseMeasurement::Reps;
+                exerciseInfo.reps = exercise.reps.value_or(0);
+                exerciseInfo.weightKg = exercise.weightKg;
+            }
             exerciseInfo.restSec = exercise.restSec;
-            exerciseInfo.weightKg = exercise.weightKg;
             exerciseInfo.notes = exercise.notes;
             dayInfo.exercises.push_back(std::move(exerciseInfo));
         }

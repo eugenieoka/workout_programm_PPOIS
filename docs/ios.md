@@ -66,10 +66,11 @@ SwiftUI View
 - `WorkoutPlanner/Resources/Assets.xcassets/AppIcon.appiconset/` contains the
   1024×1024 opaque app icon.
 - `WorkoutPlanner/Resources/ExerciseMedia/` is added as a folder reference,
-  preserving `manifest.json` and 70 WebP illustrations (512×512) in the app
+  preserving `manifest.json` and 110 WebP illustrations (512×512) in the app
   bundle.
-- `manifest.json` maps all 36 canonical exercise names to a `start` + `peak`
-  frame pair, or a single `main` frame for `Plank` and `Treadmill Run`.
+- `manifest.json` maps all 58 canonical exercise names to a `start` + `peak`
+  frame pair, or a single `main` frame for `Plank`, `Treadmill Run`,
+  `Side Plank`, `Stationary Bike`, `90/90 Hold`, and `Cat-Cow`.
 - Missing or corrupt manifests, missing image files, and images that cannot be
   decoded as squares are treated as unavailable media without crashing; the
   detail screen simply omits the media section.
@@ -84,19 +85,22 @@ SwiftUI View
 ## Screens
 
 - **Profiles**: list, create, edit, delete, select the current profile, and
-  manage one-rep maximum values.
+  manage one-rep maximum values. Only reps-based exercises are available for
+  1RM entry; duration-based exercises are excluded.
 - **Catalog**: browse exercises, search by canonical or Russian names, filter
   by muscle group, equipment, kind, structure, and difficulty, and open an
-  exercise detail screen. The detail screen shows square RepDB
-  `start`/`peak` illustrations (or one `main` illustration), Russian
-  accessibility labels for each pose, and pose captions.
-  The media section is hidden when the illustration is unavailable.
+  exercise detail screen. The detail screen shows the measurement mode
+  (repetitions or duration), square RepDB `start`/`peak` illustrations (or one
+  `main` illustration) with Russian accessibility labels and pose captions.
+  The 1RM section is hidden for duration-based exercises, and the media section
+  is hidden when the illustration is unavailable.
 - **Generator**: choose a profile and specialization focus, generate a weekly
-  plan, review warmup/cooldown recommendations and approximate weights, and
-  save multiple plans.
+  plan, review warmup/cooldown recommendations, reps or durations, and
+  approximate weights for reps-based exercises, and save multiple plans.
 - **Plans**: view saved plans for the selected profile, inspect plan details,
-  activate or delete a plan, and edit one exercise's sets, reps, rest, and
-  optional working weight.
+  activate or delete a plan, and edit one exercise: sets, reps, rest, and
+  optional working weight for reps-based exercises, or sets, per-set duration,
+  and rest for duration-based exercises.
 
 The interface uses standard SwiftUI navigation, forms, lists, pickers,
 steppers, toggles, alerts, confirmation dialogs, SF Symbols, system colors, and
@@ -107,14 +111,16 @@ Dynamic Type. The only bundled image assets are the app icon in
 ## Localization and formatting
 
 - `WorkoutStrings` contains Russian UI text, enum labels, validation messages,
-  and plan/status wording, including exercise media captions and Russian
+  and plan/status wording, including exercise media captions, measurement
+  labels, duration validation, unsupported 1RM errors, and Russian
   accessibility labels.
-- `ExerciseCatalog` maps all seeded exercise names to Russian display names and
-  supports Russian/canonical search with `ё`/`е` normalization.
+- `ExerciseCatalog` maps all 58 seeded exercise names to Russian display names
+  and supports Russian/canonical search with `ё`/`е` normalization.
 - `DayLocalization` maps plan-day names and provides warmup/cooldown
   recommendations.
 - `WorkoutFormat` centralizes units and plan formatting, including approximate
-  weights and days per week.
+  weights, duration prescriptions such as `3 × 45 сек · отдых 60 сек`, and
+  days per week.
 
 ## Build and run
 
@@ -144,15 +150,18 @@ xcodebuild test \
 The test target is hosted in the app and covers:
 
 - bridge initialization, profile/1RM/catalog/plan operations, error mapping,
-  and serialized concurrent calls;
-- `WorkoutClient` mappings and in-memory plan flows;
+  and serialized concurrent calls, including measurement/duration DTOs and
+  duration plan editing;
+- `WorkoutClient` mappings and in-memory plan flows, including duration-aware
+  mock generation/validation and unsupported 1RM errors;
 - session state, profile/catalog/generator/plan view models, and plan exercise
-  editing;
-- exercise media: manifest coverage of all 36 canonical exercises, existence
-  and 512×512 decoding of all 70 WebP files, graceful handling of missing or
+  editing for reps- and duration-based exercises;
+- exercise media: manifest coverage of all 58 canonical exercises, existence
+  and 512×512 decoding of all 110 WebP files, graceful handling of missing or
   corrupt manifests/files, and media lookup for every exercise;
-- Russian localization and formatting, including media captions and
-  accessibility labels;
+- Russian localization and formatting, including media captions,
+  accessibility labels, measurement labels, duration prescriptions, and
+  unsupported-measurement errors;
 - UI smoke coverage for the root screen, all feature screens, and the
   exercise detail media section with and without available media.
 

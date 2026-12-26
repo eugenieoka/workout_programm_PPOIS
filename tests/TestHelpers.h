@@ -60,7 +60,8 @@ inline std::optional<core::Exercise> createExercise(const core::ExerciseData& da
         data.isUnilateral,
         data.regressionId,
         data.progressionId,
-        data.selectionPriority);
+        data.selectionPriority,
+        data.measurement);
 }
 
 inline std::optional<core::Exercise> makeValidExercise(core::ExerciseId id = -1) {

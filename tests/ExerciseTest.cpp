@@ -89,6 +89,49 @@ TEST(ExerciseCreate, CreatesValidExercise) {
     EXPECT_FALSE(exercise->getRegressionId().has_value());
     EXPECT_FALSE(exercise->getProgressionId().has_value());
     EXPECT_EQ(exercise->getSelectionPriority(), 55);
+    EXPECT_EQ(exercise->getMeasurement(), ExerciseMeasurement::Reps);
+    EXPECT_FALSE(exercise->isDurationBased());
+    EXPECT_TRUE(exercise->supportsOneRepMax());
+}
+
+TEST(ExerciseMeasurementTest, ToStringAndCapabilities) {
+    EXPECT_STREQ(toString(ExerciseMeasurement::Reps), "Reps");
+    EXPECT_STREQ(toString(ExerciseMeasurement::Duration), "Duration");
+    EXPECT_STREQ(toString(static_cast<ExerciseMeasurement>(9)), "Unknown");
+
+    auto repData = test::validExerciseData(1);
+    repData.measurement = ExerciseMeasurement::Reps;
+    const auto reps = test::createExercise(repData);
+    ASSERT_TRUE(reps.has_value());
+    EXPECT_FALSE(reps->isDurationBased());
+    EXPECT_TRUE(reps->supportsOneRepMax());
+
+    auto durationData = test::validExerciseData(2);
+    durationData.measurement = ExerciseMeasurement::Duration;
+    const auto duration = test::createExercise(durationData);
+    ASSERT_TRUE(duration.has_value());
+    EXPECT_EQ(duration->getMeasurement(), ExerciseMeasurement::Duration);
+    EXPECT_TRUE(duration->isDurationBased());
+    EXPECT_FALSE(duration->supportsOneRepMax());
+}
+
+TEST(ExerciseMeasurementTest, CardioAndMobilityRequireDuration) {
+    for (const ExerciseKind kind :
+         {ExerciseKind::Cardio, ExerciseKind::Mobility}) {
+        auto data = test::validExerciseData(3);
+        data.kind = kind;
+        data.measurement = ExerciseMeasurement::Reps;
+        EXPECT_FALSE(test::createExercise(data).has_value());
+
+        data.measurement = ExerciseMeasurement::Duration;
+        EXPECT_TRUE(test::createExercise(data).has_value());
+    }
+}
+
+TEST(ExerciseCreate, RejectsInvalidMeasurement) {
+    auto data = test::validExerciseData();
+    data.measurement = static_cast<ExerciseMeasurement>(9);
+    EXPECT_FALSE(test::createExercise(data).has_value());
 }
 
 TEST(ExerciseCreate, RejectsInvalidData) {

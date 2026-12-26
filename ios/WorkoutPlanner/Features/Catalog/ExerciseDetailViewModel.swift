@@ -53,7 +53,7 @@ final class ExerciseDetailViewModel {
             }
             exercise = loaded
             media = mediaCatalog.media(for: loaded.name)
-            if let profileId {
+            if let profileId, loaded.supportsOneRepMax {
                 let maxes = try await client.listOneRepMaxes(profileId: profileId)
                 oneRepMaxKg = maxes.first { $0.exerciseId == exerciseId }?.weightKg
             } else {

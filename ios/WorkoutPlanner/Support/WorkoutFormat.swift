@@ -41,6 +41,10 @@ enum WorkoutFormat {
         "\(sets) × \(reps) · отдых \(seconds(restSec))"
     }
 
+    static func prescription(sets: Int, durationSec: Int, restSec: Int) -> String {
+        "\(sets) × \(seconds(durationSec)) · отдых \(seconds(restSec))"
+    }
+
     static func approximateWeight(_ valueKg: Double) -> String {
         "вес ≈ \(weightKg(valueKg))"
     }

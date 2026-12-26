@@ -21,7 +21,7 @@ namespace workout::infra {
  */
 class DatabaseInitializer {
 public:
-    static constexpr int kCurrentSchemaVersion = 2;
+    static constexpr int kCurrentSchemaVersion = 3;
 
     explicit DatabaseInitializer(Database& db, std::string dataDir = "data");
 

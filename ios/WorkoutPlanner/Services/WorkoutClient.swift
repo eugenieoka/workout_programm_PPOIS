@@ -144,7 +144,8 @@ final class WorkoutClient: WorkoutClientProtocol {
         dayIndex: Int,
         position: Int,
         sets: Int,
-        reps: Int,
+        reps: Int?,
+        durationSec: Int?,
         restSec: Int,
         weightKg: Double?
     ) async throws -> Bool {
@@ -154,7 +155,8 @@ final class WorkoutClient: WorkoutClientProtocol {
                 dayIndex: dayIndex,
                 position: position,
                 sets: sets,
-                reps: reps,
+                reps: reps.map { NSNumber(value: $0) },
+                durationSec: durationSec.map { NSNumber(value: $0) },
                 restSec: restSec,
                 weightKg: weightKg.map { NSNumber(value: $0) }
             ) { value, error in

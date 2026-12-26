@@ -188,6 +188,116 @@ enum ExerciseCatalog {
             russianName: "Жим штанги лёжа на наклонной скамье",
             aliases: "жим штанга наклонная скамья грудь"
         ),
+        ExerciseLocalization(
+            canonicalName: "Decline Bench Press",
+            russianName: "Жим штанги лёжа на скамье с отрицательным наклоном",
+            aliases: "жим лежа обратный наклон грудь"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Chest-Supported Dumbbell Row",
+            russianName: "Тяга гантелей лёжа на скамье с опорой",
+            aliases: "тяга гантели скамья опора спина"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Straight-Arm Pulldown",
+            russianName: "Пуловер на верхнем блоке",
+            aliases: "пуловер тяга прямыми руками блок широчайшие спина"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Inverted Row",
+            russianName: "Австралийские подтягивания",
+            aliases: "горизонтальные подтягивания инвертированная тяга спина"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Arnold Press",
+            russianName: "Жим Арнольда",
+            aliases: "жим арнольда гантели плечи дельты"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Rear Delt Fly",
+            russianName: "Разведение гантелей в наклоне на задние дельты",
+            aliases: "разведение задние дельты махи плечи"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Dumbbell Hammer Curl",
+            russianName: "Молотковые сгибания рук с гантелями",
+            aliases: "молоток молотковые бицепс гантели сгибание рук"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Barbell Preacher Curl",
+            russianName: "Сгибание рук со штангой на скамье Скотта",
+            aliases: "скамья скотта бицепс штанга сгибание рук"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Close-Grip Bench Press",
+            russianName: "Жим лёжа узким хватом",
+            aliases: "жим лежа узкий хват трицепс грудь"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Skull Crusher",
+            russianName: "Французский жим лёжа",
+            aliases: "французский жим трицепс штанга"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Bilateral Dumbbell Wrist Curl",
+            russianName: "Сгибание запястий с гантелями",
+            aliases: "кисти запястья предплечья сгибание гантели"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Hack Squat",
+            russianName: "Гакк-приседания",
+            aliases: "гакк присед тренажер квадрицепсы"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Sumo Deadlift",
+            russianName: "Становая тяга сумо",
+            aliases: "сумо становая тяга штанга ягодицы"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Seated Leg Curl",
+            russianName: "Сгибание ног сидя",
+            aliases: "бицепс бедра сгибание ног тренажер сидя"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Seated Calf Raise",
+            russianName: "Подъём на носки сидя",
+            aliases: "икры носки сидя тренажер"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Step Ups",
+            russianName: "Зашагивания на платформу",
+            aliases: "зашагивания платформа ноги"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Side Plank",
+            russianName: "Боковая планка",
+            aliases: "планка боковая пресс кор косые"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Machine Back Extension",
+            russianName: "Разгибание спины в тренажёре",
+            aliases: "разгибание спины тренажер поясница"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Stationary Bike",
+            russianName: "Велотренажёр",
+            aliases: "велотренажер кардио ноги"
+        ),
+        ExerciseLocalization(
+            canonicalName: "90/90 Hold",
+            russianName: "Удержание 90/90",
+            aliases: "90/90 удержание мобильность бедра ягодицы"
+        ),
+        ExerciseLocalization(
+            canonicalName: "Cat-Cow",
+            russianName: "Кошка-корова",
+            aliases: "кошка корова мобильность спина разминка"
+        ),
+        ExerciseLocalization(
+            canonicalName: "World's Greatest Stretch",
+            russianName: "Лучшая растяжка",
+            aliases: "растяжка мобильность разминка выпад скручивание"
+        ),
     ]
 
     private static let entriesByCanonicalName: [String: ExerciseLocalization] = Dictionary(

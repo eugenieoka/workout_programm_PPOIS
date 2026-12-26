@@ -29,7 +29,8 @@ protocol WorkoutClientProtocol {
         dayIndex: Int,
         position: Int,
         sets: Int,
-        reps: Int,
+        reps: Int?,
+        durationSec: Int?,
         restSec: Int,
         weightKg: Double?
     ) async throws -> Bool

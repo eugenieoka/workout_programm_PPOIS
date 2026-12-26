@@ -13,6 +13,16 @@ namespace {
 
 using json = nlohmann::json;
 
+ExerciseMeasurement measurementFromString(const std::string& value) {
+    if (value == "Reps") {
+        return ExerciseMeasurement::Reps;
+    }
+    if (value == "Duration") {
+        return ExerciseMeasurement::Duration;
+    }
+    throw std::runtime_error("Unknown Measurement value: " + value);
+}
+
 PlannedExercise plannedExerciseFromJson(const json& value) {
     if (!value.is_object()) {
         throw std::runtime_error("Exercise must be a JSON object");
@@ -21,7 +31,33 @@ PlannedExercise plannedExerciseFromJson(const json& value) {
     PlannedExercise exercise;
     exercise.exerciseId = value.at("ExerciseId").get<ExerciseId>();
     exercise.sets = value.at("Sets").get<int>();
-    exercise.reps = value.at("Reps").get<int>();
+    if (value.contains("Measurement") && !value.at("Measurement").is_null()) {
+        if (!value.at("Measurement").is_string()) {
+            throw std::runtime_error("Measurement must be a string");
+        }
+        exercise.measurement =
+            measurementFromString(value.at("Measurement").get<std::string>());
+    } else if (value.contains("DurationSec") && !value.at("DurationSec").is_null()) {
+        exercise.measurement = ExerciseMeasurement::Duration;
+    }
+
+    if (exercise.measurement == ExerciseMeasurement::Duration) {
+        if (!value.contains("DurationSec") || value.at("DurationSec").is_null()) {
+            throw std::runtime_error("DurationSec is required for duration exercises");
+        }
+        if (value.contains("Reps") && !value.at("Reps").is_null()) {
+            throw std::runtime_error("Reps is not allowed for duration exercises");
+        }
+        exercise.durationSec = value.at("DurationSec").get<int>();
+        exercise.reps = 0;
+    } else {
+        if (value.contains("DurationSec") && !value.at("DurationSec").is_null()) {
+            throw std::runtime_error("DurationSec is not allowed for reps exercises");
+        }
+        exercise.reps = value.at("Reps").get<int>();
+        exercise.durationSec = 0;
+    }
+
     exercise.restSec = value.at("RestSec").get<int>();
     if (value.contains("WeightKg") && !value.at("WeightKg").is_null()) {
         if (!value.at("WeightKg").is_number()) {
@@ -75,11 +111,17 @@ std::string WorkoutPlan::toJson() const {
             json exerciseJson = {
                 {"ExerciseId", exercise.exerciseId},
                 {"Sets", exercise.sets},
-                {"Reps", exercise.reps},
                 {"RestSec", exercise.restSec}
             };
-            if (exercise.weightKg) {
-                exerciseJson["WeightKg"] = *exercise.weightKg;
+            if (exercise.measurement == ExerciseMeasurement::Duration) {
+                exerciseJson["Measurement"] = "Duration";
+                exerciseJson["DurationSec"] = exercise.durationSec;
+            } else {
+                exerciseJson["Measurement"] = "Reps";
+                exerciseJson["Reps"] = exercise.reps;
+                if (exercise.weightKg) {
+                    exerciseJson["WeightKg"] = *exercise.weightKg;
+                }
             }
             dayJson["Exercises"].push_back(std::move(exerciseJson));
         }

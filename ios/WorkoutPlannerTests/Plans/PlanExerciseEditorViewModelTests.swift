@@ -87,6 +87,79 @@ final class PlanExerciseEditorViewModelTests: XCTestCase {
         XCTAssertNil(clearedExercise.weightKg)
     }
 
+    func testSaveUpdatesDurationExerciseAndValidatesDuration() async throws {
+        let client = try makeClient()
+        var form = ProfileFormData()
+        form.name = "Длительность"
+        form.goal = .strength
+        form.frequency = .days4
+        form.availableEquipment = [.barbell, .bench]
+        let profileId = try await client.saveProfile(form)
+        let generated = try await client.generatePlan(profileId: profileId, focus: .none)
+        let planId = try await client.saveGeneratedPlan(
+            generated,
+            profileId: profileId,
+            name: "План",
+            isActive: false,
+            notes: ""
+        )
+        let fetchedPlan = try await client.getPlan(id: planId)
+        let plan = try XCTUnwrap(fetchedPlan)
+        var dayIndex: Int?
+        var target: PlanExerciseInfo?
+        for day in plan.days {
+            if let durationExercise = day.exercises.first(where: \.isDurationBased) {
+                dayIndex = day.dayIndex
+                target = durationExercise
+                break
+            }
+        }
+        let durationDayIndex = try XCTUnwrap(dayIndex)
+        let exercise = try XCTUnwrap(target)
+        XCTAssertEqual(exercise.measurement, .duration)
+        XCTAssertEqual(exercise.reps, 0)
+        XCTAssertNotNil(exercise.durationSec)
+        XCTAssertNil(exercise.weightKg)
+
+        let editor = PlanExerciseEditorViewModel(
+            planId: planId,
+            dayIndex: durationDayIndex,
+            exercise: exercise,
+            client: client
+        )
+        XCTAssertTrue(editor.isDurationBased)
+        XCTAssertFalse(editor.usesWeight)
+        XCTAssertEqual(editor.durationSec, exercise.durationSec)
+
+        editor.durationSec = 0
+        var saved = await editor.save()
+        XCTAssertFalse(saved)
+        XCTAssertEqual(editor.errorMessage, WorkoutStrings.validationPlanDuration)
+        editor.durationSec = 3601
+        saved = await editor.save()
+        XCTAssertFalse(saved)
+        XCTAssertEqual(editor.errorMessage, WorkoutStrings.validationPlanDuration)
+
+        editor.durationSec = 50
+        editor.sets = 3
+        editor.restSec = 30
+        saved = await editor.save()
+        XCTAssertTrue(saved)
+        XCTAssertNil(editor.errorMessage)
+
+        let reloadedValue = try await client.getPlan(id: planId)
+        let reloaded = try XCTUnwrap(reloadedValue)
+        let updated = try XCTUnwrap(
+            reloaded.exercise(dayIndex: durationDayIndex, position: exercise.position)
+        )
+        XCTAssertEqual(updated.measurement, .duration)
+        XCTAssertEqual(updated.sets, 3)
+        XCTAssertEqual(updated.reps, 0)
+        XCTAssertEqual(updated.durationSec, 50)
+        XCTAssertEqual(updated.restSec, 30)
+        XCTAssertNil(updated.weightKg)
+    }
+
     func testValidationMessages() async {
         let exercise = PlanExerciseInfo(
             position: 0,
@@ -144,7 +217,37 @@ final class PlanExerciseEditorViewModelTests: XCTestCase {
             XCTAssertFalse(saved)
             XCTAssertEqual(editor.errorMessage, WorkoutStrings.validationPlanWeight)
         }
+
+        let durationExercise = PlanExerciseInfo(
+            position: 1,
+            exerciseId: 20,
+            exerciseName: "Plank",
+            sets: 3,
+            reps: 0,
+            restSec: 60,
+            weightKg: nil,
+            notes: "",
+            measurement: .duration,
+            durationSec: 45
+        )
+        let durationEditor = PlanExerciseEditorViewModel(
+            planId: 7,
+            dayIndex: 0,
+            exercise: durationExercise,
+            client: MockWorkoutClient()
+        )
+        XCTAssertTrue(durationEditor.isDurationBased)
+        XCTAssertFalse(durationEditor.usesWeight)
+        durationEditor.durationSec = 0
+        saved = await durationEditor.save()
+        XCTAssertFalse(saved)
+        XCTAssertEqual(durationEditor.errorMessage, WorkoutStrings.validationPlanDuration)
+        durationEditor.durationSec = 3601
+        saved = await durationEditor.save()
+        XCTAssertFalse(saved)
+        XCTAssertEqual(durationEditor.errorMessage, WorkoutStrings.validationPlanDuration)
         XCTAssertFalse(editor.isSaving)
+        XCTAssertFalse(durationEditor.isSaving)
     }
 
     func testUpdateFailuresAndErrors() async throws {

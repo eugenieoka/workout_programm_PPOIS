@@ -14,6 +14,7 @@ typedef NS_ENUM(NSInteger, WPErrorCode) {
     WPErrorExerciseNotFound = 101,
     WPErrorEmptyPlan = 102,
     WPErrorInvalidArgument = 103,
+    WPErrorUnsupportedMeasurement = 104,
 };
 
 extern NSErrorUserInfoKey const WPValidationErrorCodeKey;
@@ -116,6 +117,11 @@ typedef NS_ENUM(NSInteger, WPExerciseKind) {
     WPExerciseKindMobility = 3,
 };
 
+typedef NS_ENUM(NSInteger, WPExerciseMeasurement) {
+    WPExerciseMeasurementReps = 0,
+    WPExerciseMeasurementDuration = 1,
+};
+
 typedef NS_ENUM(NSInteger, WPPurposeType) {
     WPPurposeTypeMain = 0,
     WPPurposeTypeAccessory = 1,
@@ -198,6 +204,7 @@ typedef NS_ENUM(NSInteger, WPMovementPattern) {
 @property (nonatomic, copy) NSArray<NSNumber *> *secondaryMuscles;
 @property (nonatomic, assign) WPExerciseStructure structure;
 @property (nonatomic, assign) WPExerciseKind kind;
+@property (nonatomic, assign) WPExerciseMeasurement measurement;
 @property (nonatomic, assign) WPPurposeType purposeType;
 @property (nonatomic, assign) WPMovementPattern movementPattern;
 @property (nonatomic, assign) WPEquipmentMask requiredEquipment;
@@ -236,8 +243,10 @@ typedef NS_ENUM(NSInteger, WPMovementPattern) {
 @interface WPGeneratedExercise : NSObject
 @property (nonatomic, assign) int64_t exerciseId;
 @property (nonatomic, copy) NSString *exerciseName;
+@property (nonatomic, assign) WPExerciseMeasurement measurement;
 @property (nonatomic, assign) NSInteger sets;
 @property (nonatomic, assign) NSInteger reps;
+@property (nonatomic, strong, nullable) NSNumber *durationSec;
 @property (nonatomic, assign) NSInteger restSec;
 @property (nonatomic, strong, nullable) NSNumber *weightKg;
 @end
@@ -257,8 +266,10 @@ typedef NS_ENUM(NSInteger, WPMovementPattern) {
 @property (nonatomic, assign) NSInteger position;
 @property (nonatomic, assign) int64_t exerciseId;
 @property (nonatomic, copy) NSString *exerciseName;
+@property (nonatomic, assign) WPExerciseMeasurement measurement;
 @property (nonatomic, assign) NSInteger sets;
 @property (nonatomic, assign) NSInteger reps;
+@property (nonatomic, strong, nullable) NSNumber *durationSec;
 @property (nonatomic, assign) NSInteger restSec;
 @property (nonatomic, strong, nullable) NSNumber *weightKg;
 @property (nonatomic, copy) NSString *notes;

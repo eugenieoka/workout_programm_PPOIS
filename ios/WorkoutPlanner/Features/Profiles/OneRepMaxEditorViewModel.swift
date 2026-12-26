@@ -45,7 +45,7 @@ final class OneRepMaxEditorViewModel {
             weightKg = existing.weightKg
         } else {
             let available = exercises
-                .filter { !usedExerciseIds.contains($0.id) }
+                .filter { $0.supportsOneRepMax && !usedExerciseIds.contains($0.id) }
                 .sorted {
                     ExerciseCatalog.localizedName(for: $0.name)
                         .localizedStandardCompare(ExerciseCatalog.localizedName(for: $1.name))

@@ -28,6 +28,7 @@ TEST(ExerciseJson, SerializesAllFields) {
     EXPECT_NE(text.find("\"Shoulders_Front\""), std::string::npos);
     EXPECT_NE(text.find("\"Structure\": \"Compound\""), std::string::npos);
     EXPECT_NE(text.find("\"Kind\": \"Resistance\""), std::string::npos);
+    EXPECT_NE(text.find("\"Measurement\": \"Reps\""), std::string::npos);
     EXPECT_NE(text.find("\"PurposeType\": \"Main\""), std::string::npos);
     EXPECT_NE(text.find("\"MovementPattern\": \"Push_Horizontal\""),
               std::string::npos);
@@ -58,6 +59,7 @@ TEST(ExerciseJson, RoundTrips) {
     EXPECT_EQ(restored.getSecondaryMuscles(), exercise->getSecondaryMuscles());
     EXPECT_EQ(restored.getStructure(), exercise->getStructure());
     EXPECT_EQ(restored.getKind(), exercise->getKind());
+    EXPECT_EQ(restored.getMeasurement(), exercise->getMeasurement());
     EXPECT_EQ(restored.getPurposeType(), exercise->getPurposeType());
     EXPECT_EQ(restored.getMovementPattern(), exercise->getMovementPattern());
     EXPECT_EQ(restored.getRequiredEquipment(), exercise->getRequiredEquipment());
@@ -113,6 +115,7 @@ TEST(ExerciseJson, AppliesDefaultsForMinimalJson) {
     EXPECT_TRUE(exercise.getSecondaryMuscles().empty());
     EXPECT_EQ(exercise.getStructure(), ExerciseStructure::Compound);
     EXPECT_EQ(exercise.getKind(), ExerciseKind::Resistance);
+    EXPECT_EQ(exercise.getMeasurement(), ExerciseMeasurement::Reps);
     EXPECT_EQ(exercise.getPurposeType(), PurposeType::Main);
     EXPECT_EQ(exercise.getMovementPattern(), MovementPattern::Other);
     EXPECT_EQ(exercise.getRequiredEquipment(), Equipment::None);
@@ -166,6 +169,47 @@ TEST(ExerciseJson, RejectsMalformedJson) {
     EXPECT_THROW(Exercise::fromJson("[]"), std::runtime_error);
     EXPECT_THROW(Exercise::fromJson(R"({"Name":"Push-up"})"), std::runtime_error);
     EXPECT_THROW(Exercise::fromJson(R"({"PrimaryMuscle":"Chest_Upper"})"),
+                 std::runtime_error);
+}
+
+TEST(ExerciseJson, RoundTripsDurationMeasurement) {
+    auto data = test::validExerciseData(5);
+    data.kind = ExerciseKind::Cardio;
+    data.measurement = ExerciseMeasurement::Duration;
+    const auto exercise = test::createExercise(data);
+    ASSERT_TRUE(exercise.has_value());
+
+    const std::string text = exercise->toJson();
+    EXPECT_NE(text.find("\"Measurement\": \"Duration\""), std::string::npos);
+    const Exercise restored = Exercise::fromJson(text);
+    EXPECT_EQ(restored.getMeasurement(), ExerciseMeasurement::Duration);
+    EXPECT_TRUE(restored.isDurationBased());
+    EXPECT_FALSE(restored.supportsOneRepMax());
+    EXPECT_EQ(restored.toJson(), text);
+}
+
+TEST(ExerciseJson, InfersDurationForLegacyCardioAndMobility) {
+    const Exercise cardio = Exercise::fromJson(
+        R"({"Name":"Legacy Run","PrimaryMuscle":"Legs_Quads","Kind":"Cardio"})");
+    EXPECT_EQ(cardio.getMeasurement(), ExerciseMeasurement::Duration);
+    EXPECT_TRUE(cardio.isDurationBased());
+
+    const Exercise mobility = Exercise::fromJson(
+        R"({"Name":"Legacy Stretch","PrimaryMuscle":"Core_LowerBack","Kind":"Mobility"})");
+    EXPECT_EQ(mobility.getMeasurement(), ExerciseMeasurement::Duration);
+    EXPECT_TRUE(mobility.isDurationBased());
+
+    EXPECT_THROW(Exercise::fromJson(
+                     R"({"Name":"Run","PrimaryMuscle":"Legs_Quads","Kind":"Cardio","Measurement":"Reps"})"),
+                 std::runtime_error);
+}
+
+TEST(ExerciseJson, RejectsUnknownMeasurement) {
+    EXPECT_THROW(Exercise::fromJson(
+                     R"({"Name":"X","PrimaryMuscle":"Chest_Upper","Measurement":"Time"})"),
+                 std::runtime_error);
+    EXPECT_THROW(Exercise::fromJson(
+                     R"({"Name":"X","PrimaryMuscle":"Chest_Upper","Measurement":1})"),
                  std::runtime_error);
 }
 

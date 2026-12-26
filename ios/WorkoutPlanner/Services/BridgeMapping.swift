@@ -77,6 +77,7 @@ enum BridgeMapping {
             },
             structure: ExerciseStructure(rawValue: wp.structure.rawValue) ?? .compound,
             kind: ExerciseKind(rawValue: wp.kind.rawValue) ?? .resistance,
+            measurement: ExerciseMeasurement(rawValue: wp.measurement.rawValue) ?? .reps,
             purposeType: PurposeType(rawValue: wp.purposeType.rawValue) ?? .main,
             movementPattern: MovementPattern(rawValue: wp.movementPattern.rawValue) ?? .other,
             requiredEquipment: Equipment(rawValue: wp.requiredEquipment.rawValue),
@@ -135,7 +136,9 @@ enum BridgeMapping {
                             sets: exercise.sets,
                             reps: exercise.reps,
                             restSec: exercise.restSec,
-                            weightKg: exercise.weightKg?.doubleValue
+                            weightKg: exercise.weightKg?.doubleValue,
+                            measurement: ExerciseMeasurement(rawValue: exercise.measurement.rawValue) ?? .reps,
+                            durationSec: exercise.durationSec?.intValue
                         )
                     }
                 )
@@ -171,7 +174,9 @@ enum BridgeMapping {
                             reps: exercise.reps,
                             restSec: exercise.restSec,
                             weightKg: exercise.weightKg?.doubleValue,
-                            notes: exercise.notes
+                            notes: exercise.notes,
+                            measurement: ExerciseMeasurement(rawValue: exercise.measurement.rawValue) ?? .reps,
+                            durationSec: exercise.durationSec?.intValue
                         )
                     }
                 )
@@ -200,6 +205,8 @@ extension WorkoutError {
             self = .emptyPlan
         case WPErrorCode.invalidArgument.rawValue:
             self = .invalidArgument
+        case WPErrorCode.unsupportedMeasurement.rawValue:
+            self = .unsupportedMeasurement
         default:
             self = .unknown
         }

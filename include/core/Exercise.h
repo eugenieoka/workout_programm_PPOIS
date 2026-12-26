@@ -55,6 +55,15 @@ enum class ExerciseKind : uint8_t {
     Mobility   = 3
 };
 
+// ExerciseMeasurement - how a planned exercise is prescribed
+
+enum class ExerciseMeasurement : uint8_t {
+    Reps     = 0,
+    Duration = 1
+};
+
+[[nodiscard]] const char* toString(ExerciseMeasurement measurement) noexcept;
+
 // PurposeType - role in program
 
 enum class PurposeType : uint8_t {
@@ -96,6 +105,7 @@ struct ExerciseData {
     MovementPattern pattern = MovementPattern::Other;
     Equipment requiredEquipment = Equipment::None;
     Equipment optionalEquipment = Equipment::None;
+    ExerciseMeasurement measurement = ExerciseMeasurement::Reps;
     uint8_t difficulty = 3;
     double met = 0.0;
     int estimatedSetDurationSec = 60;
@@ -142,7 +152,8 @@ public:
         bool isUnilateral = false,
         std::optional<ExerciseId> regressionId = std::nullopt,
         std::optional<ExerciseId> progressionId = std::nullopt,
-        int selectionPriority = 50
+        int selectionPriority = 50,
+        ExerciseMeasurement measurement = ExerciseMeasurement::Reps
     );
 
     static Exercise createFromDb(const ExerciseData& data);
@@ -159,6 +170,13 @@ public:
     [[nodiscard]] MovementPattern                 getMovementPattern() const noexcept { return pattern_; }
     [[nodiscard]] Equipment                       getRequiredEquipment() const noexcept { return requiredEquipment_; }
     [[nodiscard]] Equipment                       getOptionalEquipment() const noexcept { return optionalEquipment_; }
+    [[nodiscard]] ExerciseMeasurement             getMeasurement() const noexcept { return measurement_; }
+    [[nodiscard]] bool                            isDurationBased() const noexcept {
+        return measurement_ == ExerciseMeasurement::Duration;
+    }
+    [[nodiscard]] bool                            supportsOneRepMax() const noexcept {
+        return measurement_ == ExerciseMeasurement::Reps;
+    }
     [[nodiscard]] uint8_t                         getDifficulty() const noexcept { return difficulty_; }
     [[nodiscard]] double                          getMET() const noexcept { return met_; }
     [[nodiscard]] int                             getEstimatedSetDurationSec() const noexcept { return estimatedSetDurationSec_; }
@@ -206,6 +224,7 @@ private:
     MovementPattern pattern_ = MovementPattern::Other;
     Equipment requiredEquipment_ = Equipment::None;
     Equipment optionalEquipment_ = Equipment::None;
+    ExerciseMeasurement measurement_ = ExerciseMeasurement::Reps;
     uint8_t difficulty_ = 3;
     double met_ = 0.0;
     int estimatedSetDurationSec_ = 60;

@@ -67,7 +67,7 @@ TEST_F(DatabaseTest, SchemaAndSeedAreLoaded) {
     ExerciseRepository repo(*db);
 
     const auto exercises = repo.findAll();
-    ASSERT_EQ(exercises.size(), 36u);
+    ASSERT_EQ(exercises.size(), 58u);
 
     const auto bench = repo.findByName("Bench Press");
     ASSERT_TRUE(bench.has_value());
@@ -94,6 +94,43 @@ TEST_F(DatabaseTest, SchemaAndSeedAreLoaded) {
     const auto incline = repo.findByName("Incline Barbell Bench Press");
     ASSERT_TRUE(incline.has_value());
     EXPECT_EQ(incline->getSelectionPriority(), 95);
+
+    const auto plank = repo.findByName("Plank");
+    ASSERT_TRUE(plank.has_value());
+    EXPECT_EQ(plank->getMeasurement(), core::ExerciseMeasurement::Duration);
+    EXPECT_TRUE(plank->isDurationBased());
+    EXPECT_FALSE(plank->supportsOneRepMax());
+
+    for (const char* timedName : {"Treadmill Run", "Rowing Machine",
+                                  "Side Plank", "Stationary Bike",
+                                  "90/90 Hold", "Cat-Cow",
+                                  "World's Greatest Stretch"}) {
+        const auto timed = repo.findByName(timedName);
+        ASSERT_TRUE(timed.has_value()) << timedName;
+        EXPECT_EQ(timed->getMeasurement(), core::ExerciseMeasurement::Duration)
+            << timedName;
+    }
+
+    for (const char* repsName : {"Pull-up", "Chin-up", "Dips"}) {
+        const auto reps = repo.findByName(repsName);
+        ASSERT_TRUE(reps.has_value()) << repsName;
+        EXPECT_EQ(reps->getMeasurement(), core::ExerciseMeasurement::Reps)
+            << repsName;
+        EXPECT_TRUE(reps->supportsOneRepMax()) << repsName;
+    }
+
+    const auto bike = repo.findByName("Stationary Bike");
+    ASSERT_TRUE(bike.has_value());
+    EXPECT_EQ(bike->getKind(), core::ExerciseKind::Cardio);
+
+    const auto catCow = repo.findByName("Cat-Cow");
+    ASSERT_TRUE(catCow.has_value());
+    EXPECT_EQ(catCow->getKind(), core::ExerciseKind::Mobility);
+    EXPECT_EQ(catCow->getPrimaryMuscle(), core::MuscleGroup::Core_LowerBack);
+
+    const auto stretch = repo.findByName("World's Greatest Stretch");
+    ASSERT_TRUE(stretch.has_value());
+    EXPECT_EQ(stretch->getSelectionPriority(), 20);
 }
 
 TEST_F(DatabaseTest, UserRoundTrip) {
@@ -148,21 +185,18 @@ TEST_F(DatabaseTest, ExerciseSaveUpdatesAndRemoves) {
     EXPECT_EQ(loaded->getName(), "Test Cable Fly");
     EXPECT_EQ(loaded->getSecondaryMuscles().size(), 2u);
     EXPECT_EQ(loaded->getRequiredEquipment(), core::Equipment::CableMachine);
+    EXPECT_EQ(loaded->getMeasurement(), core::ExerciseMeasurement::Reps);
 
-    // A second save -> UPDATE.
-    const auto updated = core::Exercise::create(
-        100, "Test Cable Fly 2", loaded->getDescription(), loaded->getPrimaryMuscle(),
-        loaded->getSecondaryMuscles(), loaded->getStructure(), loaded->getKind(),
-        loaded->getPurposeType(), loaded->getMovementPattern(),
-        loaded->getRequiredEquipment(), loaded->getOptionalEquipment(),
-        loaded->getDifficulty(), loaded->getMET(), loaded->getEstimatedSetDurationSec(),
-        loaded->getInstructions(), loaded->getVideoUrl(), loaded->isPowerliftingLift(),
-        loaded->hasAxialLoading(), loaded->hasSpinalFlexion(), loaded->hasOverheadMotion(),
-        loaded->hasDeepKneeFlexion(), loaded->isUnilateral(),
-        loaded->getRegressionId(), loaded->getProgressionId());
+    // A second save -> UPDATE, including measurement persistence.
+    auto updatedData = test::validExerciseData(100);
+    updatedData.name = "Test Cable Fly 2";
+    updatedData.measurement = core::ExerciseMeasurement::Duration;
+    const auto updated = test::createExercise(updatedData);
     ASSERT_TRUE(updated.has_value());
     EXPECT_EQ(repo.save(*updated), 100);
     EXPECT_EQ(repo.findById(100)->getName(), "Test Cable Fly 2");
+    EXPECT_EQ(repo.findById(100)->getMeasurement(),
+              core::ExerciseMeasurement::Duration);
 
     EXPECT_TRUE(repo.remove(100));
     EXPECT_FALSE(repo.findById(100).has_value());
@@ -185,9 +219,15 @@ TEST_F(DatabaseTest, PlanRoundTripAndCascade) {
     bench.reps = 8;
     bench.restSec = 120;
 
+    PlanExerciseRecord plank;
+    plank.exerciseId = 20;
+    plank.sets = 3;
+    plank.durationSec = 45;
+    plank.restSec = 30;
+
     PlanDayRecord dayA;
     dayA.name = "Day A";
-    dayA.exercises = {squat, bench};
+    dayA.exercises = {squat, bench, plank};
 
     PlanRecord plan;
     plan.userId = userId;
@@ -203,12 +243,18 @@ TEST_F(DatabaseTest, PlanRoundTripAndCascade) {
     ASSERT_TRUE(loaded.has_value());
     EXPECT_EQ(loaded->name, "Test Plan");
     ASSERT_EQ(loaded->days.size(), 1u);
-    ASSERT_EQ(loaded->days[0].exercises.size(), 2u);
+    ASSERT_EQ(loaded->days[0].exercises.size(), 3u);
     EXPECT_EQ(loaded->days[0].exercises[0].position, 0);
     EXPECT_EQ(loaded->days[0].exercises[1].position, 1);
+    EXPECT_EQ(loaded->days[0].exercises[2].position, 2);
     ASSERT_TRUE(loaded->days[0].exercises[0].weightKg.has_value());
     EXPECT_DOUBLE_EQ(*loaded->days[0].exercises[0].weightKg, 100.0);
     EXPECT_FALSE(loaded->days[0].exercises[1].weightKg.has_value());
+    EXPECT_TRUE(loaded->days[0].exercises[0].reps.has_value());
+    EXPECT_FALSE(loaded->days[0].exercises[2].reps.has_value());
+    ASSERT_TRUE(loaded->days[0].exercises[2].durationSec.has_value());
+    EXPECT_EQ(*loaded->days[0].exercises[2].durationSec, 45);
+    EXPECT_FALSE(loaded->days[0].exercises[2].weightKg.has_value());
     EXPECT_TRUE(loaded->isActive);
 
     // UPDATE: replacing days.
@@ -236,6 +282,46 @@ TEST_F(DatabaseTest, PlanRoundTripAndCascade) {
     // Deleting a profile cascades to its plans.
     EXPECT_TRUE(UserRepository(*db).remove(userId));
     EXPECT_FALSE(repo.findById(planId).has_value());
+}
+
+TEST_F(DatabaseTest, PlanRepositoryRequiresExactlyOneExerciseTarget) {
+    const int64_t userId = createUser();
+    PlanRepository repo(*db);
+
+    const auto makePlan = [userId](PlanExerciseRecord exercise) {
+        PlanDayRecord day;
+        day.name = "Day A";
+        day.exercises = {exercise};
+
+        PlanRecord plan;
+        plan.userId = userId;
+        plan.name = "Invalid";
+        plan.daysPerWeek = 1;
+        plan.days = {day};
+        return plan;
+    };
+
+    PlanExerciseRecord both;
+    both.exerciseId = 4;
+    both.sets = 3;
+    both.reps = 8;
+    both.durationSec = 45;
+    both.restSec = 60;
+    EXPECT_THROW(repo.save(makePlan(both)), std::invalid_argument);
+
+    PlanExerciseRecord neither;
+    neither.exerciseId = 4;
+    neither.sets = 3;
+    neither.restSec = 60;
+    EXPECT_THROW(repo.save(makePlan(neither)), std::invalid_argument);
+
+    PlanExerciseRecord durationWithWeight;
+    durationWithWeight.exerciseId = 20;
+    durationWithWeight.sets = 3;
+    durationWithWeight.durationSec = 45;
+    durationWithWeight.restSec = 30;
+    durationWithWeight.weightKg = 5.0;
+    EXPECT_THROW(repo.save(makePlan(durationWithWeight)), std::invalid_argument);
 }
 
 TEST_F(DatabaseTest, RejectsUnknownExerciseForOneRepMax) {
@@ -345,14 +431,17 @@ TEST_F(DatabaseTest, ExerciseSelectionPriorityRoundTrip) {
     EXPECT_EQ(repo.findById(200)->getSelectionPriority(), 15);
 }
 
-TEST(DatabaseInitializerTest, CreatesSchemaVersionTwoForFreshDatabase) {
+TEST(DatabaseInitializerTest, CreatesCurrentSchemaVersionForFreshDatabase) {
     Database db(":memory:");
     DatabaseInitializer(db, WORKOUT_DATA_DIR).initialize();
 
     EXPECT_EQ(schemaVersion(db), DatabaseInitializer::kCurrentSchemaVersion);
     ExerciseRepository repo(db);
-    ASSERT_EQ(repo.findAll().size(), 36u);
+    ASSERT_EQ(repo.findAll().size(), 58u);
     EXPECT_EQ(repo.findById(36)->getSelectionPriority(), 95);
+    EXPECT_EQ(repo.findById(58)->getSelectionPriority(), 20);
+    EXPECT_EQ(repo.findById(20)->getMeasurement(),
+              core::ExerciseMeasurement::Duration);
 }
 
 TEST(DatabaseInitializerTest, MigratesVersionOneDatabase) {
@@ -364,9 +453,9 @@ TEST(DatabaseInitializerTest, MigratesVersionOneDatabase) {
 
     DatabaseInitializer(db, WORKOUT_DATA_DIR).initialize();
 
-    EXPECT_EQ(schemaVersion(db), 2);
+    EXPECT_EQ(schemaVersion(db), DatabaseInitializer::kCurrentSchemaVersion);
     ExerciseRepository repo(db);
-    ASSERT_EQ(repo.findAll().size(), 36u);
+    ASSERT_EQ(repo.findAll().size(), 58u);
 
     const auto legacy = repo.findById(1);
     ASSERT_TRUE(legacy.has_value());
@@ -378,6 +467,84 @@ TEST(DatabaseInitializerTest, MigratesVersionOneDatabase) {
     EXPECT_EQ(goblet->getName(), "Goblet Squat");
 }
 
+TEST(DatabaseInitializerTest, MigratesVersionTwoDurationAndOneRepMaxData) {
+    Database db(":memory:");
+    db.executeFile(std::string(WORKOUT_FIXTURES_DIR) + "/schema_v1.sql");
+    db.executeFile(std::string(WORKOUT_DATA_DIR) +
+                   "/migrations/002_add_selection_priority.sql");
+    ASSERT_EQ(schemaVersion(db), 2);
+
+    db.execute("INSERT INTO exercises (id, name, kind, estimated_set_duration_sec) "
+               "VALUES (4, 'Pull-up', 0, 60);");
+    db.execute("INSERT INTO exercises (id, name, kind, estimated_set_duration_sec) "
+               "VALUES (20, 'Plank', 0, 45);");
+    db.execute("INSERT INTO exercises (id, name, kind, estimated_set_duration_sec) "
+               "VALUES (26, 'Treadmill Run', 2, 60);");
+    db.execute("INSERT INTO user_profiles (id, name, height_cm, weight_kg, age_years) "
+               "VALUES (1, 'Legacy User', 180.0, 80.0, 30);");
+    db.execute("INSERT INTO user_estimated_1rm (profile_id, exercise_id, weight_kg) "
+               "VALUES (1, 4, 50.0), (1, 20, 10.0), (1, 26, 70.0);");
+    db.execute("INSERT INTO workout_plans (id, user_id, name, days_per_week) "
+               "VALUES (1, 1, 'Legacy Plan', 1);");
+    db.execute("INSERT INTO plan_days (id, plan_id, day_index, name) "
+               "VALUES (1, 1, 0, 'Day A');");
+    db.execute("INSERT INTO plan_exercises "
+               "(plan_day_id, exercise_id, position, sets, reps, rest_sec, weight_kg) "
+               "VALUES (1, 4, 0, 4, 8, 90, 5.0), "
+               "(1, 20, 1, 3, 10, 30, 2.5), "
+               "(1, 26, 2, 1, 5, 60, NULL);");
+
+    DatabaseInitializer(db, WORKOUT_DATA_DIR).initialize();
+
+    EXPECT_EQ(schemaVersion(db), DatabaseInitializer::kCurrentSchemaVersion);
+    ExerciseRepository exercises(db);
+    ASSERT_EQ(exercises.findAll().size(), 58u);
+    EXPECT_EQ(exercises.findById(4)->getMeasurement(),
+              core::ExerciseMeasurement::Reps);
+    EXPECT_EQ(exercises.findById(20)->getMeasurement(),
+              core::ExerciseMeasurement::Duration);
+    EXPECT_EQ(exercises.findById(26)->getMeasurement(),
+              core::ExerciseMeasurement::Duration);
+
+    UserRepository users(db);
+    const auto profile = users.findById(1);
+    ASSERT_TRUE(profile.has_value());
+    EXPECT_DOUBLE_EQ(profile->getEstimated1RM(4), 50.0);
+    EXPECT_DOUBLE_EQ(profile->getEstimated1RM(20), 0.0);
+    EXPECT_DOUBLE_EQ(profile->getEstimated1RM(26), 0.0);
+
+    PlanRepository plans(db);
+    const auto plan = plans.findById(1);
+    ASSERT_TRUE(plan.has_value());
+    ASSERT_EQ(plan->days.size(), 1u);
+    ASSERT_EQ(plan->days[0].exercises.size(), 3u);
+
+    const PlanExerciseRecord& pullUp = plan->days[0].exercises[0];
+    EXPECT_EQ(pullUp.exerciseId, 4);
+    EXPECT_EQ(pullUp.sets, 4);
+    ASSERT_TRUE(pullUp.reps.has_value());
+    EXPECT_EQ(*pullUp.reps, 8);
+    EXPECT_FALSE(pullUp.durationSec.has_value());
+    ASSERT_TRUE(pullUp.weightKg.has_value());
+    EXPECT_DOUBLE_EQ(*pullUp.weightKg, 5.0);
+
+    const PlanExerciseRecord& plank = plan->days[0].exercises[1];
+    EXPECT_EQ(plank.exerciseId, 20);
+    EXPECT_EQ(plank.sets, 3);
+    EXPECT_FALSE(plank.reps.has_value());
+    ASSERT_TRUE(plank.durationSec.has_value());
+    EXPECT_EQ(*plank.durationSec, 45);
+    EXPECT_FALSE(plank.weightKg.has_value());
+
+    const PlanExerciseRecord& run = plan->days[0].exercises[2];
+    EXPECT_EQ(run.exerciseId, 26);
+    EXPECT_EQ(run.sets, 1);
+    EXPECT_FALSE(run.reps.has_value());
+    ASSERT_TRUE(run.durationSec.has_value());
+    EXPECT_EQ(*run.durationSec, 60);
+    EXPECT_FALSE(run.weightKg.has_value());
+}
+
 TEST(DatabaseInitializerTest, IsIdempotent) {
     Database db(":memory:");
     DatabaseInitializer initializer(db, WORKOUT_DATA_DIR);
@@ -385,7 +552,7 @@ TEST(DatabaseInitializerTest, IsIdempotent) {
     initializer.initialize();
 
     ExerciseRepository repo(db);
-    EXPECT_EQ(repo.findAll().size(), 36u);
+    EXPECT_EQ(repo.findAll().size(), 58u);
 }
 
 TEST(DatabaseInitializerTest, RejectsNewerSchemaVersion) {

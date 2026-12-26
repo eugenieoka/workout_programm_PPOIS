@@ -129,6 +129,13 @@ enum ExerciseKind: Int, CaseIterable, Identifiable, Hashable {
     var id: Int { rawValue }
 }
 
+enum ExerciseMeasurement: Int, CaseIterable, Identifiable, Hashable {
+    case reps = 0
+    case duration = 1
+
+    var id: Int { rawValue }
+}
+
 enum PurposeType: Int, CaseIterable, Identifiable, Hashable {
     case main = 0
     case accessory = 1

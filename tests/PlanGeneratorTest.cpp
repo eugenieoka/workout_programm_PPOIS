@@ -42,7 +42,8 @@ Exercise makeExercise(ExerciseId id,
                       int setDurationSec = 60,
                       Equipment requiredEquipment = Equipment::None,
                       bool axialLoading = false,
-                      int selectionPriority = 50) {
+                      int selectionPriority = 50,
+                      ExerciseMeasurement measurement = ExerciseMeasurement::Reps) {
     const PurposeType purpose = structure == ExerciseStructure::Compound
                                     ? PurposeType::Main
                                     : PurposeType::Accessory;
@@ -70,7 +71,8 @@ Exercise makeExercise(ExerciseId id,
                                      unilateral,
                                      std::nullopt,
                                      std::nullopt,
-                                     selectionPriority);
+                                     selectionPriority,
+                                     measurement);
     EXPECT_TRUE(exercise.has_value());
     return *exercise;
 }
@@ -159,6 +161,43 @@ TEST(PlanGenerator, IncompatibleCatalogReturnsEmptyPlan) {
     const WorkoutPlan plan = PlanGenerator::generate(user, catalog);
 
     EXPECT_TRUE(plan.isEmpty());
+}
+
+TEST(PlanGenerator, DurationExercisesUseEstimatedSetDurationAndIgnoreOneRepMax) {
+    const Exercise plank = makeExercise(
+        20, "Plank", MuscleGroup::Core_Abs, MovementPattern::Other,
+        ExerciseStructure::Isolation, false, 45, Equipment::None, false, 50,
+        ExerciseMeasurement::Duration);
+    const Exercise sidePlank = makeExercise(
+        53, "Side Plank", MuscleGroup::Core_Obliques, MovementPattern::Other,
+        ExerciseStructure::Isolation, false, 30, Equipment::None, false, 50,
+        ExerciseMeasurement::Duration);
+    const std::vector<Exercise> catalog{plank, sidePlank};
+
+    const UserProfile user =
+        makeUser(TrainingGoal::Hypertrophy, TrainingFrequency::Days2)
+            .withEstimated1RM(20, 100.0)
+            .withEstimated1RM(53, 100.0);
+    const WorkoutPlan plan = PlanGenerator::generate(user, catalog);
+
+    ASSERT_FALSE(plan.isEmpty());
+    bool checked = false;
+    for (const PlanDay& day : plan.getDays()) {
+        for (const PlannedExercise& planned : day.exercises) {
+            const auto source = std::find_if(
+                catalog.begin(), catalog.end(),
+                [id = planned.exerciseId](const Exercise& exercise) {
+                    return exercise.getId() == id;
+                });
+            ASSERT_NE(source, catalog.end());
+            EXPECT_EQ(planned.measurement, ExerciseMeasurement::Duration);
+            EXPECT_EQ(planned.reps, 0);
+            EXPECT_EQ(planned.durationSec, source->getEstimatedSetDurationSec());
+            EXPECT_FALSE(planned.weightKg.has_value());
+            checked = true;
+        }
+    }
+    EXPECT_TRUE(checked);
 }
 
 TEST(PlanGenerator, UsesFrequencyForDayCount) {
